@@ -16,6 +16,7 @@ export const INVULN_DURATION = 1.45;
 export const MAX_DT = 0.05;
 export const HITSTOP_HEAVY = 0.055;
 export const HITSTOP_KO = 0.04;
+export const POWER_FLASH_DURATION = 1.2;
 
 export const LAVA_SWIM_SPEED = 225;
 export const LAVA_GRAVITY = 140;

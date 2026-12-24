@@ -122,6 +122,8 @@ export interface PickupItem {
   bobPhase: number;
   grounded: boolean;
   ttl: number;
+  roll?: boolean;
+  rollStopY?: number;
 }
 
 export interface Projectile {
@@ -189,6 +191,8 @@ export interface Player {
   activePower: CitrusType | null;
   powerTimer: number;
   powerMaxDuration: number;
+  powerFlashTimer: number;
+  powerFlashColor: string | null;
   shieldActive: boolean;
   shootCooldown: number;
   pluckTimer: number;

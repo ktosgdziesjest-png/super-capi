@@ -20,9 +20,9 @@ function PlayerCluster({ player, isCoop }: { player: PlayerHudSnapshot; isCoop: 
   const tagColor = player.id === 1 ? '#82BFA8' : '#F07D6C';
 
   return (
-    <div className="card-ink rounded-2xl px-3 py-2 flex items-center gap-2.5">
-      <div className="relative shrink-0">
-        <CapybaraAvatar skin={player.skin} size={38} />
+    <div className="flex items-center gap-2 bg-transparent px-1 py-0.5">
+      <div className="relative shrink-0 drop-shadow-[0_2px_0_rgba(44,26,18,0.65)]">
+        <CapybaraAvatar skin={player.skin} size={36} />
         {isCoop && (
           <span
             className="absolute -bottom-1 -right-1 text-[10px] font-display font-bold px-1 rounded border border-[#2C1A12] leading-tight text-[#2C1A12]"
@@ -34,26 +34,26 @@ function PlayerCluster({ player, isCoop }: { player: PlayerHudSnapshot; isCoop: 
       </div>
 
       <div className="flex flex-col gap-0.5">
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5 drop-shadow-[0_2px_0_rgba(44,26,18,0.55)]">
           {Array.from({ length: player.maxHp }).map((_, i) => (
             <HeartIcon key={i} filled={i < player.hp} />
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 min-h-[22px]">
+        <div className="flex items-center gap-1.5 min-h-[20px]">
           {player.bubble ? (
-            <span className="font-display text-xs font-bold text-[#2B6E8C]">
+            <span className="font-display text-xs font-bold text-[#8AC7E5] ink-stroke-sm">
               W bańce!
             </span>
           ) : player.activePower ? (
             <>
               <CitrusSvg kind={player.activePower} size={20} />
               <div className="flex flex-col">
-                <span className="font-display text-[11px] font-bold text-[#2C1A12] leading-none">
+                <span className="font-display text-[11px] font-bold text-[#FFFDF5] ink-stroke-sm leading-none">
                   {CITRUS_DEFS[player.activePower].shortLabel}
                 </span>
                 {player.activePower !== 'shield' && (
-                  <div className="w-20 h-1.5 rounded-full bg-[#E7D8B4] border border-[#2C1A12] overflow-hidden mt-0.5">
+                  <div className="w-20 h-1.5 rounded-full bg-[#2C1A12]/45 border border-[#2C1A12] overflow-hidden mt-0.5">
                     <div
                       className="h-full transition-all duration-100"
                       style={{
@@ -66,7 +66,7 @@ function PlayerCluster({ player, isCoop }: { player: PlayerHudSnapshot; isCoop: 
               </div>
             </>
           ) : (
-            <span className="text-[11px] font-bold text-[#5C3C2D] leading-none">
+            <span className="font-display text-[11px] font-bold text-[#FFFDF5] ink-stroke-sm leading-none">
               {player.carrying ? 'Niesiesz rzepę [E]' : 'Gotowy'}
             </span>
           )}
@@ -106,38 +106,34 @@ export function Hud({
           {p1 && <PlayerCluster player={p1} isCoop={hud.mode === '2p'} />}
         </div>
 
-        {/* Center slim status */}
-        <div className="flex flex-col items-center gap-1.5">
-          <div className="card-ink rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 flex items-center gap-2 sm:gap-4">
+        {/* Center transparent status */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="bg-transparent px-2 sm:px-3 py-0.5 flex items-center gap-3 sm:gap-5">
             <div className="flex flex-col items-center leading-tight">
-              <span className="text-[10px] font-bold text-[#5C3C2D] uppercase">
+              <span className="font-display text-[10px] font-bold text-[#FFE59E] ink-stroke-sm uppercase">
                 Poziom
               </span>
-              <span className="font-display text-lg font-bold text-[#2C1A12] tabular-nums">
+              <span className="font-display text-lg sm:text-xl font-bold text-[#FFFDF5] ink-stroke-sm tabular-nums">
                 {hud.levelCode}
               </span>
             </div>
 
-            <div className="h-6 w-[2px] bg-[#E2D1A6]" />
-
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 drop-shadow-[0_2px_0_rgba(44,26,18,0.55)]">
               <CoinIcon />
               <span
-                className="font-display text-lg font-bold text-[#2C1A12] tabular-nums"
+                className="font-display text-lg sm:text-xl font-bold text-[#FFFDF5] ink-stroke-sm tabular-nums"
                 data-testid="hud-coins"
               >
                 {hud.totalCoins}
               </span>
             </div>
 
-            <div className="h-6 w-[2px] bg-[#E2D1A6]" />
-
             <div className="flex flex-col items-center leading-tight">
-              <span className="text-[10px] font-bold text-[#5C3C2D] uppercase">
+              <span className="font-display text-[10px] font-bold text-[#FFE59E] ink-stroke-sm uppercase">
                 Wynik
               </span>
               <span
-                className="font-display text-lg font-bold text-[#2C1A12] tabular-nums"
+                className="font-display text-lg sm:text-xl font-bold text-[#FFFDF5] ink-stroke-sm tabular-nums"
                 data-testid="hud-score"
               >
                 {hud.totalScore}
@@ -146,11 +142,11 @@ export function Hud({
           </div>
 
           {hud.bossMaxHp > 0 && hud.bossHp > 0 && (
-            <div className="card-ink rounded-xl px-3 py-1 flex items-center gap-2">
-              <span className="font-display text-xs font-bold text-[#C64069]">
+            <div className="bg-transparent px-2 py-0.5 flex items-center gap-2">
+              <span className="font-display text-xs font-bold text-[#FFD15C] ink-stroke-sm">
                 Hrabia Wampir
               </span>
-              <div className="w-32 h-2.5 rounded-full bg-[#E7D8B4] border-2 border-[#2C1A12] overflow-hidden">
+              <div className="w-32 h-2.5 rounded-full bg-[#2C1A12]/45 border-2 border-[#2C1A12] overflow-hidden">
                 <div
                   className="h-full bg-[#E0648B] transition-all duration-150"
                   style={{ width: `${(hud.bossHp / hud.bossMaxHp) * 100}%` }}

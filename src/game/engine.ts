@@ -16,6 +16,7 @@ import {
   MAX_FALL_SPEED,
   PLAYER_H,
   PLAYER_W,
+  POWER_FLASH_DURATION,
   SKINS,
   STORAGE_BEST_KEY,
   STORAGE_UNLOCKED_SKINS_KEY,
@@ -114,6 +115,7 @@ export class GameEngine {
   private viewH = 720;
   private toastText = '';
   private toastTimer = 0;
+  private lastHudSig = '';
 
   private keysHeld = new Set<string>();
   private keysJustPressed = new Set<string>();
@@ -123,7 +125,7 @@ export class GameEngine {
 
   constructor(canvas: HTMLCanvasElement, onHudUpdate: (snapshot: HudSnapshot) => void) {
     this.canvas = canvas;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) {
       throw new Error('Could not acquire 2D canvas context');
     }
@@ -219,13 +221,13 @@ export class GameEngine {
     const tick = (now: number) => {
       const rawDt = (now - this.lastTimestamp) / 1000;
       this.lastTimestamp = now;
-      const dt = clampDt(rawDt);
-
-      this.update(dt);
-      this.render();
-
-      this.keysJustPressed.clear();
-      this.virtualJustPressed.clear();
+      if (!document.hidden) {
+        const dt = clampDt(rawDt);
+        this.update(dt);
+        this.render();
+        this.keysJustPressed.clear();
+        this.virtualJustPressed.clear();
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
@@ -235,7 +237,8 @@ export class GameEngine {
     const parent = this.canvas.parentElement;
     const width = parent ? parent.clientWidth : window.innerWidth;
     const height = parent ? parent.clientHeight : window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = width <= 960 ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.viewW = Math.max(320, width);
     this.viewH = Math.max(320, height);
     this.canvas.width = Math.round(this.viewW * dpr);
@@ -588,6 +591,8 @@ export class GameEngine {
       activePower: null,
       powerTimer: 0,
       powerMaxDuration: 0,
+      powerFlashTimer: 0,
+      powerFlashColor: null,
       shieldActive: false,
       shootCooldown: 0,
       pluckTimer: 0,
@@ -823,9 +828,9 @@ export class GameEngine {
     // 8. Check win / loss
     this.checkEndConditions();
 
-    // 9. Throttled HUD snapshot update (~15 Hz)
+    // 9. Throttled & dirty-checked HUD snapshot update (max 10 Hz)
     this.hudEmitAccum += dt;
-    if (this.hudEmitAccum >= 0.065) {
+    if (this.hudEmitAccum >= 0.1) {
       this.hudEmitAccum = 0;
       this.emitHud();
     }
@@ -852,6 +857,10 @@ export class GameEngine {
 
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+    if (p.powerFlashTimer > 0) {
+      p.powerFlashTimer = Math.max(0, p.powerFlashTimer - dt);
+      if (p.powerFlashTimer <= 0) p.powerFlashColor = null;
+    }
     if (p.shootCooldown > 0) p.shootCooldown = Math.max(0, p.shootCooldown - dt);
     if (p.comboTimer > 0) {
       p.comboTimer -= dt;
@@ -1225,13 +1234,15 @@ export class GameEngine {
         kind: spawnKind,
         x: col * TILE_SIZE + 8,
         y: (row - 1) * TILE_SIZE + 4,
-        vx: p.facing * 75,
-        vy: -240,
+        vx: p.facing * 115,
+        vy: -265,
         w: 32,
         h: 32,
         bobPhase: 0,
         grounded: false,
         ttl: 30,
+        roll: true,
+        rollStopY: row * TILE_SIZE,
       });
       this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE, 10, '#FFD15C', 'circle', 130, 180, 5);
     } else if (tile === 'pow') {
@@ -1265,15 +1276,45 @@ export class GameEngine {
       }
 
       if (!item.grounded) {
-        item.vy += GRAVITY * 0.75 * dt;
         item.x += item.vx * dt;
-        item.y += item.vy * dt;
-        const below = this.getTileAtWorld(item.x + item.w / 2, item.y + item.h);
-        if (isSolidTile(below) || isOneWayTile(below)) {
-          item.y = Math.floor((item.y + item.h) / TILE_SIZE) * TILE_SIZE - item.h;
+
+        // Keep rolling items inside level bounds and bounce off side walls
+        if (item.roll) {
+          const probeX = item.vx >= 0 ? item.x + item.w : item.x;
+          const sideTile = this.getTileAtWorld(probeX, item.y + item.h * 0.5);
+          if (isSolidTile(sideTile) || item.x < 0 || item.x + item.w > this.level.cols * TILE_SIZE) {
+            item.vx = -item.vx;
+            item.x = Math.max(0, Math.min(this.level.cols * TILE_SIZE - item.w, item.x));
+          }
+        }
+
+        const belowCenter = this.getTileAtWorld(item.x + item.w / 2, item.y + item.h + 1);
+        const onSurface = isSolidTile(belowCenter) || isOneWayTile(belowCenter);
+
+        if (item.roll && onSurface && item.vy >= 0) {
+          item.y = Math.floor((item.y + item.h + 1) / TILE_SIZE) * TILE_SIZE - item.h;
           item.vy = 0;
-          item.vx = 0;
-          item.grounded = true;
+          // Once the item has dropped below the brick row it spawned from, settle it cleanly on the ground!
+          if (item.rollStopY !== undefined && item.y + item.h > item.rollStopY + 8) {
+            item.vx = 0;
+            item.grounded = true;
+            item.roll = false;
+          }
+        } else {
+          item.vy += GRAVITY * 0.75 * dt;
+          item.y += item.vy * dt;
+          const below = this.getTileAtWorld(item.x + item.w / 2, item.y + item.h);
+          if ((isSolidTile(below) || isOneWayTile(below)) && item.vy >= 0) {
+            item.y = Math.floor((item.y + item.h) / TILE_SIZE) * TILE_SIZE - item.h;
+            item.vy = 0;
+            if (item.roll && item.rollStopY !== undefined && item.y + item.h <= item.rollStopY + 8) {
+              // Still atop the crate/brick row — keep sliding off the edge so the player can grab it!
+            } else {
+              item.vx = 0;
+              item.grounded = true;
+              item.roll = false;
+            }
+          }
         }
       }
 
@@ -1313,15 +1354,15 @@ export class GameEngine {
       p.score += 100;
       sound.playPluck();
     } else {
-      // Citrus Power-Up!
+      // Citrus Power-Up! Blink in the fruit's color instead of showing text popups.
       const citrus = item.kind as CitrusType;
       const def = CITRUS_DEFS[citrus];
       applyCitrusPower(p, citrus);
       p.score += 300;
+      p.powerFlashTimer = POWER_FLASH_DURATION;
+      p.powerFlashColor = def.color;
       sound.playPowerUp();
       this.spawnParticles(cx, cy, 16, def.color, 'circle', 180, 80, 6);
-      this.spawnFloatingText(cx, cy - 16, def.shortLabel + '!', def.highlight);
-      this.showToast(`${def.name}: ${def.effectLabel}`, 3.0);
     }
     this.emitHud();
   }
@@ -1734,11 +1775,36 @@ export class GameEngine {
     });
   }
 
-  private emitHud() {
-    const boss = this.enemies.find((e) => e.kind === 'boss' && e.state !== 'ko');
-    const totalScore = this.players.reduce((s, p) => s + p.score, 0);
-    const totalCoins = this.players.reduce((s, p) => s + p.coins, 0);
-    const totalCherries = this.players.reduce((s, p) => s + p.cherries, 0);
+  private emitHud(force = false) {
+    let bossHp = 0;
+    let bossMaxHp = 0;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.kind === 'boss' && e.state !== 'ko') {
+        bossHp = e.hp;
+        bossMaxHp = e.maxHp;
+        break;
+      }
+    }
+    let totalScore = 0;
+    let totalCoins = 0;
+    let totalCherries = 0;
+    let playersSig = '';
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      totalScore += p.score;
+      totalCoins += p.coins;
+      totalCherries += p.cherries;
+      playersSig += `${p.id}:${p.skin}:${p.hp}:${p.activePower ?? ''}:${Math.round(p.powerTimer * 10)}:${p.shieldActive ? 1 : 0}:${p.carrying ? 1 : 0}:${p.bubble ? 1 : 0}:${p.alive ? 1 : 0}:${p.combo}|`;
+    }
+    const progressPct = calculateProgressPct(
+      this.maxReachedX,
+      this.level.spawnP1.col * TILE_SIZE,
+      this.level.goal.col * TILE_SIZE
+    );
+    const sig = `${this.phase}|${this.mode}|${this.levelIndex}|${totalScore}|${totalCoins}|${totalCherries}|${progressPct}|${bossHp}|${this.damageTaken}|${sound.isMuted() ? 1 : 0}|${sound.isMusicEnabled() ? 1 : 0}|${this.highestUnlocked}|${this.unlockedSkins.length}|${this.newlyUnlockedSkin ?? ''}|${this.toastText}|${playersSig}`;
+    if (!force && sig === this.lastHudSig) return;
+    this.lastHudSig = sig;
 
     this.onHudUpdate({
       phase: this.phase,
@@ -1752,13 +1818,9 @@ export class GameEngine {
       totalCoins,
       totalCherries,
       bestScore: Math.max(this.bestScore, totalScore),
-      progressPct: calculateProgressPct(
-        this.maxReachedX,
-        this.level.spawnP1.col * TILE_SIZE,
-        this.level.goal.col * TILE_SIZE
-      ),
-      bossHp: boss ? boss.hp : 0,
-      bossMaxHp: boss ? boss.maxHp : 0,
+      progressPct,
+      bossHp,
+      bossMaxHp,
       damageTaken: this.damageTaken,
       players: this.players.map((p) => ({
         id: p.id,

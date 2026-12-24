@@ -1,5 +1,6 @@
-import { ArrowBigUp, ChevronDown, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowBigUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { CitrusSvg } from './Icons';
 
 export type VirtualControl = 'left' | 'right' | 'down' | 'jump' | 'action';
 
@@ -111,14 +112,14 @@ export function MobileControls({ onInput }: MobileControlsProps) {
       <div className="pointer-events-auto flex items-end gap-2.5">
         <TouchBtn
           control="action"
-          label="Akcja i strzał ananasem"
+          label="xD - akcja i strzał ananasem"
           haptic
           onInput={onInput}
           className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#F48C25] border-[3px] border-[#2C1A12] shadow-[0_4px_0_#2C1A12] flex flex-col items-center justify-center text-[#2C1A12]"
         >
-          <Sparkles size={22} strokeWidth={2.8} />
-          <span className="font-display text-[10px] font-bold leading-none mt-0.5">
-            Akcja
+          <CitrusSvg kind="pineapple" size={28} />
+          <span className="font-display text-xs font-bold leading-none mt-0.5">
+            xD
           </span>
         </TouchBtn>
 

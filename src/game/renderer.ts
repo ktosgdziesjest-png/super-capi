@@ -1,4 +1,4 @@
-import { CITRUS_DEFS, PALETTE, SKINS, TILE_SIZE } from './constants';
+import { CITRUS_DEFS, PALETTE, POWER_FLASH_DURATION, SKINS, TILE_SIZE } from './constants';
 import {
   BlockReward,
   CitrusType,
@@ -74,21 +74,30 @@ export function renderGameWorld(
   const endRow = Math.min(level.rows - 1, Math.ceil((camY + height + 64) / TILE_SIZE));
 
   // 2. Exit archway (SMB2 style rounded door)
-  drawGoalArch(ctx, level, time);
+  const goalX = level.goal.col * TILE_SIZE;
+  if (goalX > camX - 140 && goalX < camX + width + 140) {
+    drawGoalArch(ctx, level, time);
+  }
 
   // 3. Static tiles (solid & platform)
   for (let r = startRow; r <= endRow; r++) {
+    const rowTiles = level.tiles[r];
+    const aboveRow = level.tiles[r - 1];
     for (let c = startCol; c <= endCol; c++) {
-      const tile = level.tiles[r][c];
+      const tile = rowTiles[c];
       if (tile === 'empty' || tile === 'lava' || tile === 'water') continue;
-      const reward = state.rewards.get(`${c},${r}`);
-      const bump = reward ? reward.bumpOffset : 0;
-      drawTile(ctx, tile, c * TILE_SIZE, r * TILE_SIZE - bump, level.tiles[r - 1]?.[c], time, c, r);
+      let bump = 0;
+      if (tile === 'citrusBlock' || tile === 'usedBlock') {
+        const reward = state.rewards.get(`${c},${r}`);
+        if (reward) bump = reward.bumpOffset;
+      }
+      drawTile(ctx, tile, c * TILE_SIZE, r * TILE_SIZE - bump, aboveRow?.[c], time, c, r);
     }
   }
 
   // 4. Moving platforms
   for (const plat of state.platforms) {
+    if (plat.x + plat.w < camX - 60 || plat.x > camX + width + 60) continue;
     drawMovingPlatform(ctx, plat);
   }
 
@@ -119,29 +128,37 @@ export function renderGameWorld(
 
   // 9. Projectiles (pineapples, turnips, seeds, coconuts)
   for (const proj of state.projectiles) {
+    if (proj.x < camX - 60 || proj.x > camX + width + 60) continue;
     drawProjectile(ctx, proj);
   }
 
   // 10. Lava & water layers (drawn over lower legs for awesome swimming immersion!)
+  let hasVisibleLava = false;
   for (let r = startRow; r <= endRow; r++) {
+    const rowTiles = level.tiles[r];
+    const aboveRow = level.tiles[r - 1];
     for (let c = startCol; c <= endCol; c++) {
-      const tile = level.tiles[r][c];
+      const tile = rowTiles[c];
       if (tile !== 'lava' && tile !== 'water') continue;
-      const isTop = level.tiles[r - 1]?.[c] !== tile;
+      if (tile === 'lava') hasVisibleLava = true;
+      const isTop = aboveRow?.[c] !== tile;
       drawLiquidTile(ctx, tile, c * TILE_SIZE, r * TILE_SIZE, isTop, time, c, r, level.rows);
     }
   }
 
   // Re-draw sunken coins slightly gleaming through lava so players spot swimming treasures!
-  for (const item of state.pickups) {
-    if (item.kind !== 'coin') continue;
-    const tc = Math.floor((item.x + item.w / 2) / TILE_SIZE);
-    const tr = Math.floor((item.y + item.h / 2) / TILE_SIZE);
-    if (level.tiles[tr]?.[tc] === 'lava') {
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      drawPickup(ctx, item, time);
-      ctx.restore();
+  if (hasVisibleLava) {
+    for (const item of state.pickups) {
+      if (item.kind !== 'coin') continue;
+      if (item.x < camX - 60 || item.x > camX + width + 60) continue;
+      const tc = Math.floor((item.x + item.w / 2) / TILE_SIZE);
+      const tr = Math.floor((item.y + item.h / 2) / TILE_SIZE);
+      if (level.tiles[tr]?.[tc] === 'lava') {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        drawPickup(ctx, item, time);
+        ctx.restore();
+      }
     }
   }
 
@@ -308,7 +325,7 @@ function drawBackground(
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.moveTo(0, h);
-  for (let x = -40; x <= w + 80; x += 36) {
+  for (let x = -48; x <= w + 96; x += 48) {
     const wx = x + camX * 0.14;
     const wave =
       theme === 'volcano'
@@ -325,7 +342,7 @@ function drawBackground(
   ctx.fillStyle = nearColor;
   ctx.beginPath();
   ctx.moveTo(0, h);
-  for (let x = -40; x <= w + 80; x += 36) {
+  for (let x = -48; x <= w + 96; x += 48) {
     const wx = x + camX * 0.26;
     const y = hillBase - 18 - Math.sin(wx * 0.0075 + 1.2) * 32;
     ctx.lineTo(x, y);
@@ -359,8 +376,7 @@ function drawTile(
     ctx.fillRect(x + 28, y + 34, 10, 6);
     // Cute retro grass cap with crisp pixel highlight lip
     ctx.fillStyle = PALETTE.grass;
-    roundRectPath(ctx, x - 1, y, s + 2, 18, 4);
-    ctx.fill();
+    ctx.fillRect(x, y, s + 0.5, 18);
     ctx.fillStyle = '#9CE077';
     ctx.fillRect(x, y + 2, s, 5);
     ctx.fillStyle = '#4E823C';
@@ -476,43 +492,206 @@ function drawTile(
 
   if (tile === 'citrusBlock') {
     const pulse = Math.sin(time * 5 + col) * 0.5 + 0.5;
-    roundRectPath(ctx, x + 1, y + 1, s - 2, s - 2, 5);
-    ctx.fillStyle = pulse > 0.5 ? '#FFD23F' : '#F4A226';
+    const bob = Math.sin(time * 3.8 + col * 1.4) * 1.1;
+
+    // Subtle dark wood back rim / crate interior behind the peeking fruits
+    roundRectPath(ctx, x + 2, y + 6, s - 4, s - 7, 3);
+    ctx.fillStyle = '#5A2E14';
     ctx.fill();
-    // Retro top/left highlight bevel + corner rivets
-    ctx.fillStyle = '#FFF6C2';
-    ctx.fillRect(x + 3, y + 3, s - 6, 4);
-    ctx.fillStyle = '#B86A0B';
-    ctx.fillRect(x + 3, y + s - 6, s - 6, 4);
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.fillRect(x + 6, y + 6, 3, 3);
-    ctx.fillRect(x + s - 9, y + 6, 3, 3);
-    ctx.fillRect(x + 6, y + s - 9, 3, 3);
-    ctx.fillRect(x + s - 9, y + s - 9, 3, 3);
-    ctx.fillStyle = '#FFF5C2';
-    ctx.beginPath();
-    ctx.arc(x + s / 2, y + s / 2, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#E27D1A';
+
+    // Back-left wooden side post tip peeking behind fruits
+    ctx.fillStyle = '#B87630';
+    ctx.fillRect(x + 3, y + 4, 6, 12);
+    ctx.fillRect(x + s - 9, y + 4, 6, 12);
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
+    ctx.strokeRect(x + 3, y + 4, 6, 12);
+    ctx.strokeRect(x + s - 9, y + 4, 6, 12);
+
+    // Peeking red apple (left)
+    const appleX = x + 14;
+    const appleY = y + 7 + bob * 0.7;
+    ctx.fillStyle = '#4FA642';
+    ctx.beginPath();
+    ctx.ellipse(appleX - 5, appleY - 7, 4.5, 2.5, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.font = '700 22px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('?', x + s / 2, y + s / 2 + 1);
+    ctx.fillStyle = '#E54B43';
+    ctx.beginPath();
+    ctx.arc(appleX, appleY, 8.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.fillStyle = '#FFABA6';
+    ctx.beginPath();
+    ctx.arc(appleX - 2.6, appleY - 2.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Peeking yellow lemon / pineapple (right)
+    const lemonX = x + s - 14;
+    const lemonY = y + 6.5 - bob * 0.6;
+    ctx.fillStyle = '#4EA844';
+    ctx.beginPath();
+    ctx.moveTo(lemonX - 4, lemonY - 6);
+    ctx.lineTo(lemonX - 6, lemonY - 12);
+    ctx.lineTo(lemonX - 1, lemonY - 8.5);
+    ctx.lineTo(lemonX + 1, lemonY - 13);
+    ctx.lineTo(lemonX + 3, lemonY - 8.5);
+    ctx.lineTo(lemonX + 7, lemonY - 11.5);
+    ctx.lineTo(lemonX + 4.5, lemonY - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#FFD93D';
+    ctx.beginPath();
+    ctx.ellipse(lemonX, lemonY, 8.4, 7.6, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.strokeStyle = '#C99316';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(lemonX - 4.5, lemonY - 2);
+    ctx.lineTo(lemonX + 4.5, lemonY + 3.5);
+    ctx.moveTo(lemonX - 5, lemonY + 2.5);
+    ctx.lineTo(lemonX + 3, lemonY - 3);
+    ctx.stroke();
+
+    // Peeking plump orange tangerine (center front)
+    const orangeX = x + s / 2;
+    const orangeY = y + 5.5 + bob;
+    ctx.fillStyle = '#62BC4E';
+    ctx.beginPath();
+    ctx.ellipse(orangeX + 5.5, orangeY - 7.5, 5, 2.6, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#F78C23';
+    ctx.beginPath();
+    ctx.arc(orangeX, orangeY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+    ctx.fillStyle = '#FFD096';
+    ctx.beginPath();
+    ctx.arc(orangeX - 3, orangeY - 2.8, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front wooden crate body (recessed slats frame)
+    const crateTop = y + 12;
+    const crateH = s - 13;
+    roundRectPath(ctx, x + 2, crateTop, s - 4, crateH, 3);
+    ctx.fillStyle = '#5A2E14';
+    ctx.fill();
+
+    // Left & right vertical corner posts behind horizontal slats
+    ctx.fillStyle = '#B87630';
+    ctx.fillRect(x + 3, crateTop + 1, 7, crateH - 2);
+    ctx.fillRect(x + s - 10, crateTop + 1, 7, crateH - 2);
+
+    // Three horizontal wooden slats with warm highlights and dark gaps
+    const slatColors = ['#EAB66A', '#DD9A4C', '#CC8538'];
+    const slatH = 9.5;
+    const slatGap = 2.5;
+    for (let i = 0; i < 3; i++) {
+      const sy = crateTop + 1 + i * (slatH + slatGap);
+      ctx.fillStyle = slatColors[i];
+      ctx.fillRect(x + 2.5, sy, s - 5, slatH);
+      // Top bevel highlight
+      ctx.fillStyle = '#FBE1AD';
+      ctx.fillRect(x + 3.5, sy + 1, s - 7, 2);
+      // Bottom wood shadow
+      ctx.fillStyle = '#9D6022';
+      ctx.fillRect(x + 3.5, sy + slatH - 2, s - 7, 1.8);
+      // Slat outline
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.9;
+      ctx.strokeRect(x + 2.5, sy, s - 5, slatH);
+      // Corner nails
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + 6, sy + 3.5, 2.4, 2.4);
+      ctx.fillRect(x + s - 8.4, sy + 3.5, 2.4, 2.4);
+    }
+
+    // Outer chunky crate border
+    roundRectPath(ctx, x + 2, crateTop, s - 4, crateH, 3);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Subtle pulsing sparkle gleam on the fruit so power-up crates pop visually
+    if (pulse > 0.62) {
+      const sx = x + s / 2 + 8;
+      const sy = y - 1 + bob * 0.5;
+      ctx.fillStyle = '#FFFCE0';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 4.5);
+      ctx.lineTo(sx + 1.4, sy - 1.4);
+      ctx.lineTo(sx + 4.5, sy);
+      ctx.lineTo(sx + 1.4, sy + 1.4);
+      ctx.lineTo(sx, sy + 4.5);
+      ctx.lineTo(sx - 1.4, sy + 1.4);
+      ctx.lineTo(sx - 4.5, sy);
+      ctx.lineTo(sx - 1.4, sy - 1.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     return;
   }
 
   if (tile === 'usedBlock') {
-    roundRectPath(ctx, x + 1, y + 1, s - 2, s - 2, 6);
-    ctx.fillStyle = '#B89D7D';
+    // Empty muted slatted wooden fruit crate
+    const crateTop = y + 10;
+    const crateH = s - 11;
+
+    // Dark empty interior rim behind front slats
+    roundRectPath(ctx, x + 2, y + 4, s - 4, s - 5, 3);
+    ctx.fillStyle = '#473628';
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Side posts
+    ctx.fillStyle = '#7E654D';
+    ctx.fillRect(x + 3, crateTop + 1, 7, crateH - 2);
+    ctx.fillRect(x + s - 10, crateTop + 1, 7, crateH - 2);
+
+    // Three muted empty horizontal slats
+    const emptyColors = ['#A89075', '#998167', '#897158'];
+    const slatH = 10;
+    const slatGap = 2.5;
+    for (let i = 0; i < 3; i++) {
+      const sy = crateTop + 1 + i * (slatH + slatGap);
+      ctx.fillStyle = emptyColors[i];
+      ctx.fillRect(x + 2.5, sy, s - 5, slatH);
+      ctx.fillStyle = '#BEA98E';
+      ctx.fillRect(x + 3.5, sy + 1, s - 7, 1.8);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.9;
+      ctx.strokeRect(x + 2.5, sy, s - 5, slatH);
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + 6, sy + 3.8, 2.2, 2.2);
+      ctx.fillRect(x + s - 8.2, sy + 3.8, 2.2, 2.2);
+    }
+
+    roundRectPath(ctx, x + 2, crateTop, s - 4, crateH, 3);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     return;
   }
@@ -576,76 +755,70 @@ function drawLiquidTile(
   const depthT = Math.max(0, Math.min(1, (row - (totalRows - 5)) / 5));
 
   if (tile === 'lava') {
-    const fillColor = isTop
-      ? '#FF7624'
-      : `rgb(${Math.round(230 - depthT * 46)}, ${Math.round(80 - depthT * 36)}, ${Math.round(26 - depthT * 10)})`;
-    ctx.fillStyle = fillColor;
-    ctx.beginPath();
-    if (isTop) {
-      const steps = 4;
-      ctx.moveTo(x - 0.5, y + s + 1);
-      for (let i = 0; i <= steps; i++) {
-        const px = x + (s * i) / steps;
-        ctx.lineTo(px, y + 7 + waveAt(px));
-      }
-      ctx.lineTo(x + s + 0.5, y + s + 1);
-    } else {
-      ctx.rect(x - 0.5, y - 0.5, s + 1, s + 1);
+    if (!isTop) {
+      ctx.fillStyle = depthT > 0.66 ? '#B83610' : depthT > 0.33 ? '#CE4215' : '#E2501A';
+      ctx.fillRect(x - 0.5, y - 0.5, s + 1, s + 1);
+      return;
     }
+    ctx.fillStyle = '#FF7624';
+    ctx.beginPath();
+    ctx.moveTo(x - 0.5, y + s + 1);
+    for (let i = 0; i <= 4; i++) {
+      const px = x + (s * i) / 4;
+      ctx.lineTo(px, y + 7 + waveAt(px));
+    }
+    ctx.lineTo(x + s + 0.5, y + s + 1);
     ctx.closePath();
     ctx.fill();
 
-    if (isTop) {
-      // Soft molten crest band
-      ctx.strokeStyle = '#FFD35C';
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let i = 0; i <= 4; i++) {
-        const px = x + (s * i) / 4;
-        const py = y + 7 + waveAt(px);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
+    // Soft molten crest band
+    ctx.strokeStyle = '#FFD35C';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const px = x + (s * i) / 4;
+      const py = y + 7 + waveAt(px);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
 
-      // Occasional lava bubble
-      const bubblePhase = (time * 0.85 + col * 0.43) % 2.6;
-      if (bubblePhase < 0.72) {
-        const br = 2.5 + Math.sin(bubblePhase * Math.PI * 1.4) * 5;
-        ctx.fillStyle = '#FFE491';
-        ctx.beginPath();
-        ctx.arc(x + 24, y + 10 - bubblePhase * 7, Math.max(1, br), 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // Occasional lava bubble
+    const bubblePhase = (time * 0.85 + col * 0.43) % 2.6;
+    if (bubblePhase < 0.72) {
+      const br = 2.5 + Math.sin(bubblePhase * Math.PI * 1.4) * 5;
+      ctx.fillStyle = '#FFE491';
+      ctx.beginPath();
+      ctx.arc(x + 24, y + 10 - bubblePhase * 7, Math.max(1, br), 0, Math.PI * 2);
+      ctx.fill();
     }
   } else {
-    ctx.fillStyle = isTop ? 'rgba(98, 190, 228, 0.78)' : 'rgba(62, 148, 192, 0.82)';
-    ctx.beginPath();
-    if (isTop) {
-      ctx.moveTo(x - 0.5, y + s + 1);
-      for (let i = 0; i <= 4; i++) {
-        const px = x + (s * i) / 4;
-        ctx.lineTo(px, y + 7 + waveAt(px) * 0.7);
-      }
-      ctx.lineTo(x + s + 0.5, y + s + 1);
-    } else {
-      ctx.rect(x - 0.5, y - 0.5, s + 1, s + 1);
+    if (!isTop) {
+      ctx.fillStyle = 'rgba(62, 148, 192, 0.82)';
+      ctx.fillRect(x - 0.5, y - 0.5, s + 1, s + 1);
+      return;
     }
+    ctx.fillStyle = 'rgba(98, 190, 228, 0.78)';
+    ctx.beginPath();
+    ctx.moveTo(x - 0.5, y + s + 1);
+    for (let i = 0; i <= 4; i++) {
+      const px = x + (s * i) / 4;
+      ctx.lineTo(px, y + 7 + waveAt(px) * 0.7);
+    }
+    ctx.lineTo(x + s + 0.5, y + s + 1);
     ctx.closePath();
     ctx.fill();
-    if (isTop) {
-      ctx.strokeStyle = '#E8F8FF';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let i = 0; i <= 4; i++) {
-        const px = x + (s * i) / 4;
-        const py = y + 7 + waveAt(px) * 0.7;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
+    ctx.strokeStyle = '#E8F8FF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const px = x + (s * i) / 4;
+      const py = y + 7 + waveAt(px) * 0.7;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
+    ctx.stroke();
   }
 }
 
@@ -1482,6 +1655,7 @@ export function drawCapybaraSprite(
     walkPhase?: number;
     sleepy?: boolean;
     hurt?: boolean;
+    flashColor?: string | null;
     scaleX?: number;
     scaleY?: number;
     time?: number;
@@ -1541,9 +1715,21 @@ export function drawCapybaraSprite(
 
   const pawStep = Math.sin(walk) * 4.5;
   const bob = Math.abs(Math.cos(walk)) * 2.2;
+  const flashColor = options.hurt ? null : options.flashColor ?? null;
+
+  // Soft outer glow pulse while blinking from a freshly collected power-up
+  if (flashColor) {
+    ctx.save();
+    ctx.fillStyle = flashColor;
+    ctx.globalAlpha = 0.34;
+    ctx.beginPath();
+    ctx.ellipse(2, -20 - bob, 32, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Back stubby paws (darker brown matching attachment!)
-  ctx.fillStyle = skin.furDark;
+  ctx.fillStyle = flashColor ?? skin.furDark;
   roundRectPath(ctx, -17 - pawStep, -9, 9, 9, 4);
   ctx.fill();
   ctx.stroke();
@@ -1552,14 +1738,14 @@ export function drawCapybaraSprite(
   ctx.stroke();
 
   // Plump loaf capybara body (matching the cute silhouette!)
-  ctx.fillStyle = options.hurt ? '#FFF3E6' : skin.fur;
+  ctx.fillStyle = options.hurt ? '#FFF3E6' : (flashColor ?? skin.fur);
   ctx.beginPath();
   ctx.ellipse(-2, -19 - bob, 20, 14.5, -0.05, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Front stubby paws
-  ctx.fillStyle = skin.furDark;
+  ctx.fillStyle = flashColor ?? skin.furDark;
   roundRectPath(ctx, -12 + pawStep, -8, 8.5, 8.5, 3.8);
   ctx.fill();
   ctx.stroke();
@@ -1568,21 +1754,21 @@ export function drawCapybaraSprite(
   ctx.stroke();
 
   // Cute round ear behind head
-  ctx.fillStyle = skin.furDark;
+  ctx.fillStyle = flashColor ?? skin.furDark;
   ctx.beginPath();
   ctx.ellipse(2, -36 - bob, 4.5, 5, -0.35, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Adorable rounded capybara head
-  ctx.fillStyle = options.hurt ? '#FFF3E6' : skin.fur;
+  ctx.fillStyle = options.hurt ? '#FFF3E6' : (flashColor ?? skin.fur);
   ctx.beginPath();
   ctx.ellipse(10, -27 - bob, 13.5, 11.5, 0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Darker front snout (signature capybara look from the drawing!)
-  ctx.fillStyle = skin.furDark;
+  ctx.fillStyle = flashColor ?? skin.furDark;
   roundRectPath(ctx, 15, -31 - bob, 10.5, 12.5, 5);
   ctx.fill();
   ctx.stroke();
@@ -1930,6 +2116,12 @@ function drawCapybaraPlayer(
     return;
   }
 
+  const blinkPhase = (POWER_FLASH_DURATION - player.powerFlashTimer) * 10;
+  const flashColor =
+    player.powerFlashTimer > 0 && player.powerFlashColor && Math.floor(blinkPhase) % 2 === 0
+      ? player.powerFlashColor
+      : null;
+
   drawCapybaraSprite(ctx, player.skin, {
     x: cx,
     y: cy,
@@ -1938,6 +2130,7 @@ function drawCapybaraPlayer(
     walkPhase: player.grounded ? player.walkDist * 0.13 : 0.4,
     sleepy: player.skin === 'sleepy' && Math.abs(player.vx) < 20,
     hurt: player.hitFlash > 0,
+    flashColor,
     scaleX: player.scaleX,
     scaleY: player.scaleY,
     time,
@@ -1982,47 +2175,58 @@ function drawCapybaraPlayer(
 }
 
 function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]) {
-  for (const p of particles) {
+  ctx.save();
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
     if (!p.active) continue;
-    ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
-    ctx.translate(p.x, p.y);
-    ctx.fillStyle = p.color;
     if (p.shape === 'note') {
+      ctx.fillStyle = p.color;
       ctx.font = `700 ${Math.round(p.size)}px Fredoka, sans-serif`;
-      ctx.fillText('♪', 0, 0);
+      ctx.fillText('♪', p.x, p.y);
     } else if (p.shape === 'puff') {
+      ctx.fillStyle = p.color;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (p.shape === 'ring') {
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.stroke();
     } else {
+      ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
   }
+  ctx.restore();
 }
 
 function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatingText[]) {
+  let hasActive = false;
+  for (let i = 0; i < texts.length; i++) {
+    if (texts[i].active) {
+      hasActive = true;
+      break;
+    }
+  }
+  if (!hasActive) return;
   ctx.save();
   ctx.font = '700 16px Fredoka, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const ft of texts) {
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  for (let i = 0; i < texts.length; i++) {
+    const ft = texts[i];
     if (!ft.active) continue;
     ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = INK;
     ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
