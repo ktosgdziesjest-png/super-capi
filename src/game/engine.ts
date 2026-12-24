@@ -1503,6 +1503,31 @@ export class GameEngine {
         if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
         if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
         e.facing = e.vx >= 0 ? 1 : -1;
+      } else if (e.kind === 'ghost') {
+        // Spooky gliding ghost that drifts gently toward nearby capybaras within patrol area
+        const nearest = this.findNearestPlayer(e.x, e.y);
+        if (nearest && Math.hypot(nearest.x - e.x, nearest.y - e.y) < 340) {
+          const dirX = nearest.x > e.x ? 1 : -1;
+          e.facing = dirX;
+          e.x += dirX * 52 * dt;
+          const targetY = Math.max(e.homeY - 70, Math.min(e.homeY + 80, nearest.y - 4));
+          e.y += (targetY - e.y) * Math.min(1, dt * 1.4) + Math.sin(this.worldTime * 3 + e.id) * 18 * dt;
+          e.x = Math.max(e.homeX - e.patrolRange * 1.25, Math.min(e.homeX + e.patrolRange * 1.25, e.x));
+        } else {
+          e.x += e.vx * 0.72 * dt;
+          e.y = e.homeY + Math.sin(this.worldTime * 2.2 + e.id) * 26;
+          if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
+          if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+          e.facing = e.vx >= 0 ? 1 : -1;
+        }
+      } else if (e.kind === 'crow') {
+        // Fast scary night crow that swoops sharply down in a rhythmic dive arc
+        e.x += e.vx * 1.55 * dt;
+        const swoop = Math.sin(this.worldTime * 2.7 + e.id * 1.3);
+        e.y = e.homeY + (swoop > 0 ? swoop * 78 : swoop * 22);
+        if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
+        if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+        e.facing = e.vx >= 0 ? 1 : -1;
       } else if (e.kind === 'spitter') {
         const nearest = this.findNearestPlayer(e.x, e.y);
         if (nearest) e.facing = nearest.x >= e.x ? 1 : -1;

@@ -969,6 +969,7 @@ interface ExtraLevelConfig {
   variant: 0 | 1 | 2 | 3;
   hasBoss?: boolean;
   enemyPack: LevelDef['enemies'][number]['kind'][];
+  extraEnemies?: LevelDef['enemies'];
 }
 
 function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
@@ -1043,8 +1044,8 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
   tiles[8][63] = 'citrusBlock';
 
   // Left & right border walls
-  fillRect(tiles, 0, 0, 0, 15, cfg.theme === 'fortress' ? 'castle' : 'stone');
-  fillRect(tiles, cols - 1, 0, cols - 1, 11, cfg.theme === 'fortress' ? 'castle' : 'stone');
+  fillRect(tiles, 0, 0, 0, 15, cfg.theme === 'fortress' || cfg.theme === 'night' ? 'castle' : 'stone');
+  fillRect(tiles, cols - 1, 0, cols - 1, 11, cfg.theme === 'fortress' || cfg.theme === 'night' ? 'castle' : 'stone');
 
   const coins: LevelDef['coins'] = [];
   for (let c = 11; c <= 16; c++) coins.push({ col: c, row: 10 });
@@ -1053,19 +1054,24 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
   for (let c = 51; c <= 57; c += 2) coins.push({ col: c, row: 8, kind: 'cherry' });
   for (let c = 67; c <= 74; c += 2) coins.push({ col: c, row: 7 });
 
+  const isFlyer = (k: LevelDef['enemies'][number]['kind']) =>
+    k === 'swooper' || k === 'ghost' || k === 'crow';
   const [e0, e1, e2, e3] = cfg.enemyPack;
   const enemies: LevelDef['enemies'] = [
-    { kind: e0, col: 13, row: 11, patrolRange: 3 },
-    { kind: e1, col: 23, row: e1 === 'swooper' ? 5 : 9, patrolRange: 4 },
-    { kind: e2, col: 36, row: cfg.variant % 2 === 0 ? 8 : 11, patrolRange: 3 },
-    { kind: e3, col: 45, row: e3 === 'swooper' ? 5 : 11, patrolRange: 3 },
-    { kind: e1, col: 54, row: e1 === 'swooper' ? 5 : cfg.hazard === 'lava' ? 12 : 8, patrolRange: 4 },
-    { kind: e0, col: 69, row: cfg.hasBoss ? 11 : 8, patrolRange: 3 },
+    { kind: e0, col: 13, row: isFlyer(e0) ? 7 : 11, patrolRange: 3.5 },
+    { kind: e1, col: 23, row: isFlyer(e1) ? 5 : 9, patrolRange: 4.5 },
+    { kind: e2, col: 36, row: isFlyer(e2) ? 6 : cfg.variant % 2 === 0 ? 8 : 11, patrolRange: 3.5 },
+    { kind: e3, col: 45, row: isFlyer(e3) ? 5 : 11, patrolRange: 4 },
+    { kind: e1, col: 54, row: isFlyer(e1) ? 5 : cfg.hazard === 'lava' ? 12 : 8, patrolRange: 4.5 },
+    { kind: e0, col: 69, row: isFlyer(e0) ? 6 : cfg.hasBoss ? 11 : 8, patrolRange: 3.5 },
   ];
+  if (cfg.extraEnemies) {
+    enemies.push(...cfg.extraEnemies);
+  }
   if (cfg.hasBoss) {
     enemies.push({ kind: 'boss', col: 83, row: 9, patrolRange: 6 });
   } else {
-    enemies.push({ kind: e2, col: 76, row: 11, patrolRange: 3 });
+    enemies.push({ kind: e2, col: 76, row: isFlyer(e2) ? 6 : 11, patrolRange: 3.5 });
   }
 
   return {
@@ -1122,6 +1128,7 @@ export const WORLDS = [
   { id: 2, name: 'Złote Wydmy', startIndex: 5, count: 5 },
   { id: 3, name: 'Wulkaniczny Żar', startIndex: 10, count: 5 },
   { id: 4, name: 'Podniebna Cytadela', startIndex: 15, count: 5 },
+  { id: 5, name: 'Mroczna Noc', startIndex: 20, count: 5 },
 ] as const;
 
 const RAW_LEVELS: LevelDef[] = [
@@ -1254,6 +1261,95 @@ const RAW_LEVELS: LevelDef[] = [
     enemyPack: ['swooper', 'spitter', 'hopper', 'lavaFrog'],
   }),
   buildFinaleLevel(),
+
+  // Świat 5: Mroczna Noc (5 nocnych poziomów: więcej nietoperzy, duchy i straszne kruki!)
+  buildExtraLevel({
+    code: '5-1',
+    name: 'Nocna Polana',
+    theme: 'night',
+    description: 'Pod pełnią księżyca krążą duchy, kruki i chmary nietoperzy.',
+    groundTile: 'ground',
+    fillTile: 'dirt',
+    hazard: 'water',
+    variant: 0,
+    enemyPack: ['ghost', 'swooper', 'crow', 'swooper'],
+    extraEnemies: [
+      { kind: 'swooper', col: 18, row: 5, patrolRange: 4 },
+      { kind: 'swooper', col: 32, row: 6, patrolRange: 5 },
+      { kind: 'crow', col: 61, row: 5, patrolRange: 5.5 },
+      { kind: 'ghost', col: 80, row: 8, patrolRange: 4 },
+    ],
+  }),
+  buildExtraLevel({
+    code: '5-2',
+    name: 'Las Cieni',
+    theme: 'night',
+    description: 'Mglisty las pełen pikujących kruków i bezszelestnych duchów.',
+    groundTile: 'ground',
+    fillTile: 'dirt',
+    hazard: 'water',
+    variant: 1,
+    enemyPack: ['crow', 'swooper', 'ghost', 'swooper'],
+    extraEnemies: [
+      { kind: 'swooper', col: 28, row: 5, patrolRange: 4.5 },
+      { kind: 'ghost', col: 41, row: 7, patrolRange: 4 },
+      { kind: 'swooper', col: 65, row: 5, patrolRange: 5 },
+      { kind: 'crow', col: 73, row: 4, patrolRange: 6 },
+    ],
+  }),
+  buildExtraLevel({
+    code: '5-3',
+    name: 'Stary Cmentarz',
+    theme: 'night',
+    description: 'Kamienne mosty nad przepaścią strzeżone przez duchy i kruki.',
+    groundTile: 'stone',
+    fillTile: 'dirt',
+    hazard: 'gap',
+    variant: 2,
+    enemyPack: ['ghost', 'crow', 'swooper', 'ghost'],
+    extraEnemies: [
+      { kind: 'swooper', col: 16, row: 5, patrolRange: 4 },
+      { kind: 'swooper', col: 38, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 58, row: 6, patrolRange: 4.5 },
+      { kind: 'crow', col: 66, row: 5, patrolRange: 5 },
+    ],
+  }),
+  buildExtraLevel({
+    code: '5-4',
+    name: 'Krucza Wieża',
+    theme: 'night',
+    description: 'Rój nietoperzy i stado wściekłych kruków na nocnym niebie!',
+    groundTile: 'castle',
+    fillTile: 'castle',
+    hazard: 'gap',
+    variant: 3,
+    enemyPack: ['crow', 'swooper', 'crow', 'ghost'],
+    extraEnemies: [
+      { kind: 'swooper', col: 19, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 31, row: 5, patrolRange: 4.5 },
+      { kind: 'swooper', col: 49, row: 5, patrolRange: 5 },
+      { kind: 'ghost', col: 63, row: 7, patrolRange: 4.5 },
+      { kind: 'crow', col: 79, row: 5, patrolRange: 6 },
+    ],
+  }),
+  buildExtraLevel({
+    code: '5-5',
+    name: 'Zamek Północy',
+    theme: 'night',
+    description: 'Nocny finał z duchami, krukami, nietoperzami i Hrabią Wampirem!',
+    groundTile: 'castle',
+    fillTile: 'castle',
+    hazard: 'lava',
+    variant: 0,
+    hasBoss: true,
+    enemyPack: ['ghost', 'swooper', 'crow', 'swooper'],
+    extraEnemies: [
+      { kind: 'swooper', col: 25, row: 5, patrolRange: 5 },
+      { kind: 'crow', col: 42, row: 4, patrolRange: 6 },
+      { kind: 'swooper', col: 61, row: 5, patrolRange: 4.5 },
+      { kind: 'ghost', col: 74, row: 7, patrolRange: 4 },
+    ],
+  }),
 ];
 
 export const LEVELS: LevelDef[] = RAW_LEVELS.map((lvl, idx) => {

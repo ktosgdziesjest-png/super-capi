@@ -36,9 +36,24 @@ export type TileType =
 
 export type TuftContent = 'turnip' | 'coin' | 'heart' | CitrusType;
 
-export type EnemyKind = 'burbaczek' | 'hopper' | 'spitter' | 'swooper' | 'lavaFrog' | 'boss';
+export type EnemyKind =
+  | 'burbaczek'
+  | 'hopper'
+  | 'spitter'
+  | 'swooper'
+  | 'lavaFrog'
+  | 'ghost'
+  | 'crow'
+  | 'boss';
 
-export type LevelTheme = 'meadow' | 'desert' | 'volcano' | 'fortress' | 'sky' | 'forest';
+export type LevelTheme =
+  | 'meadow'
+  | 'desert'
+  | 'volcano'
+  | 'fortress'
+  | 'sky'
+  | 'forest'
+  | 'night';
 
 export interface HighScoreEntry {
   id: string;

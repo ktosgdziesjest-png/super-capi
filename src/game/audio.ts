@@ -57,7 +57,7 @@ class SoundEngine {
     return this.musicEnabled;
   }
 
-  startMusic(theme: 'meadow' | 'desert' | 'volcano' | 'fortress' | 'sky' | 'forest' = 'meadow') {
+  startMusic(theme: 'meadow' | 'desert' | 'volcano' | 'fortress' | 'sky' | 'forest' | 'night' = 'meadow') {
     if (this.muted || !this.musicEnabled) return;
     this.stopMusic();
     const transpose =
@@ -71,9 +71,19 @@ class SoundEngine {
         ? 0.89
         : theme === 'fortress'
         ? 0.84
+        : theme === 'night'
+        ? 0.78
         : 1.0;
     const tempoMs =
-      theme === 'volcano' ? 235 : theme === 'fortress' ? 215 : theme === 'sky' ? 225 : 245;
+      theme === 'volcano'
+        ? 235
+        : theme === 'fortress'
+        ? 215
+        : theme === 'night'
+        ? 230
+        : theme === 'sky'
+        ? 225
+        : 245;
 
     this.musicTimer = window.setInterval(() => {
       if (this.muted || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;

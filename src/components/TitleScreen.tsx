@@ -28,6 +28,7 @@ const THEME_META: Record<LevelTheme, { label: string; badgeBg: string; cardBg: s
   volcano: { label: 'Wulkan', badgeBg: '#FF8A54', cardBg: '#FFF0E8' },
   sky: { label: 'Chmury', badgeBg: '#8EC0FF', cardBg: '#EDF5FF' },
   fortress: { label: 'Twierdza', badgeBg: '#C59AB8', cardBg: '#F8EFF6' },
+  night: { label: 'Noc', badgeBg: '#8FA6F0', cardBg: '#EBF0FA' },
 };
 
 export function TitleScreen({
@@ -268,12 +269,12 @@ export function TitleScreen({
                 Wybór poziomu
               </h2>
               <span className="text-xs font-bold text-[#5C3C2D] whitespace-nowrap">
-                Świat {currentWorld.id}/4 · {safeLevelIdx + 1}/{LEVELS.length}
+                Świat {currentWorld.id}/{WORLDS.length} · {safeLevelIdx + 1}/{LEVELS.length}
               </span>
             </div>
 
-            {/* 4 World quick jump tabs */}
-            <div className="grid grid-cols-4 gap-1">
+            {/* 5 World quick jump tabs */}
+            <div className="grid grid-cols-5 gap-1">
               {WORLDS.map((w, idx) => {
                 const active = currentWorldIdx === idx;
                 return (
@@ -282,7 +283,7 @@ export function TitleScreen({
                     type="button"
                     onClick={() => selectWorld(w.startIndex)}
                     aria-pressed={active}
-                    className={`rounded-lg py-1 [@media(max-height:520px)]:py-0.5 font-display text-xs [@media(max-height:520px)]:text-[10px] font-bold border-2 cursor-pointer transition-colors ${
+                    className={`rounded-lg py-1 [@media(max-height:520px)]:py-0.5 font-display text-[11px] [@media(max-height:520px)]:text-[9.5px] font-bold border-2 cursor-pointer transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#FFE59E] border-[#2C1A12] text-[#2C1A12]'
                         : 'bg-[#FFFDF5] border-[#D9C79E] text-[#5C3C2D] hover:border-[#2C1A12]'

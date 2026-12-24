@@ -173,12 +173,15 @@ export function renderGameWorld(
         ? '#B3763B'
         : level.theme === 'volcano'
         ? '#B82B14'
+        : level.theme === 'night'
+        ? '#1E182B'
         : '#4A383E';
     ctx.fillRect(camX - 64, worldBottomY, width + 128, skirtH);
   }
   // Extend left border stone wall cleanly to top of screen when camY < 0
   if (camY < 0 && camX < TILE_SIZE * 2) {
-    ctx.fillStyle = level.theme === 'fortress' ? '#6D5D66' : '#7E7268';
+    ctx.fillStyle =
+      level.theme === 'fortress' ? '#6D5D66' : level.theme === 'night' ? '#4B4563' : '#7E7268';
     ctx.fillRect(0, camY - 12, TILE_SIZE, -camY + 14);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.4;
@@ -214,6 +217,8 @@ function drawBackground(
       ? ['#4E8DF7', '#6CA6FF', '#93C4FF', '#C8DFEB', '#F9DFAA']
       : theme === 'volcano'
       ? ['#2D1C26', '#452424', '#692C21', '#953A1E', '#C44E20']
+      : theme === 'night'
+      ? ['#0B1026', '#141B3D', '#1E2754', '#28336B', '#344182']
       : ['#241C35', '#362747', '#4D3254', '#6B3E54', '#8F4D4A'];
 
   const bandH = Math.ceil(h / bands.length);
@@ -222,17 +227,38 @@ function drawBackground(
     ctx.fillRect(0, i * bandH, w, bandH + 1);
   }
 
-  // Subtle retro pixel sky dither strip between top bands
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  for (let x = 0; x < w; x += 24) {
-    ctx.fillRect(x, bandH - 4, 12, 4);
-    ctx.fillRect(x + 12, bandH * 2 - 4, 12, 4);
+  // Twinkling retro pixel stars in night sky
+  if (theme === 'night') {
+    for (let i = 0; i < 24; i++) {
+      const sx = ((i * 173 + 41) % w + w) % w;
+      const sy = ((i * 89 + 19) % Math.max(80, Math.floor(h * 0.56)));
+      const twinkle = 0.45 + Math.sin(time * (2.5 + (i % 4) * 0.7) + i * 1.9) * 0.45;
+      ctx.fillStyle = i % 3 === 0 ? '#FFEFA8' : '#E8F2FF';
+      ctx.globalAlpha = twinkle;
+      const sz = i % 4 === 0 ? 4 : 3;
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    // Subtle retro pixel sky dither strip between top bands
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    for (let x = 0; x < w; x += 24) {
+      ctx.fillRect(x, bandH - 4, 12, 4);
+      ctx.fillRect(x + 12, bandH * 2 - 4, 12, 4);
+    }
   }
 
-  // Retro blocky-warm sun / moon glow
+  // Retro blocky-warm sun / full moon glow
   ctx.save();
   const sunX = w * 0.84 - (camX * 0.02) % 100;
   const sunY = h * 0.19;
+  const moonR = theme === 'volcano' ? 42 : theme === 'night' ? 46 : 48;
+  if (theme === 'night') {
+    ctx.fillStyle = 'rgba(220, 232, 255, 0.16)';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, moonR + 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle =
     theme === 'meadow' || theme === 'sky' || theme === 'forest'
       ? '#FFE76B'
@@ -240,21 +266,42 @@ function drawBackground(
       ? '#FFD95A'
       : theme === 'volcano'
       ? '#FF964A'
+      : theme === 'night'
+      ? '#F2F5DE'
       : '#FFE0A3';
   ctx.beginPath();
-  ctx.arc(sunX, sunY, theme === 'volcano' ? 42 : 48, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, moonR, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.stroke();
+  if (theme === 'night') {
+    ctx.fillStyle = 'rgba(155, 168, 198, 0.45)';
+    ctx.beginPath();
+    ctx.arc(sunX - 14, sunY - 10, 7, 0, Math.PI * 2);
+    ctx.arc(sunX + 12, sunY + 8, 9, 0, Math.PI * 2);
+    ctx.arc(sunX - 4, sunY + 18, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
   // Classic retro puffy flat-bottom clouds
   const cloudColor =
-    theme === 'volcano' || theme === 'fortress' ? 'rgba(255, 218, 190, 0.24)' : '#FFFFFF';
+    theme === 'volcano' || theme === 'fortress'
+      ? 'rgba(255, 218, 190, 0.24)'
+      : theme === 'night'
+      ? 'rgba(164, 182, 232, 0.22)'
+      : '#FFFFFF';
   const cloudShadow =
-    theme === 'volcano' || theme === 'fortress' ? 'rgba(255, 190, 160, 0.12)' : '#DCEBFF';
-  const cloudStroke = theme === 'volcano' || theme === 'fortress' ? 'rgba(44,26,18,0.42)' : INK;
+    theme === 'volcano' || theme === 'fortress'
+      ? 'rgba(255, 190, 160, 0.12)'
+      : theme === 'night'
+      ? 'rgba(40, 52, 98, 0.35)'
+      : '#DCEBFF';
+  const cloudStroke =
+    theme === 'volcano' || theme === 'fortress' || theme === 'night'
+      ? 'rgba(20, 18, 34, 0.48)'
+      : INK;
   for (let i = 0; i < 6; i++) {
     const cx =
       (((i * 290 - camX * 0.1 + time * (5 + (i % 3) * 2)) % (w + 260)) + (w + 260)) % (w + 260) -
@@ -282,14 +329,21 @@ function drawBackground(
     ctx.restore();
   }
 
-  // Ambient floating warm embers in volcano/fortress themes
-  if (theme === 'volcano' || theme === 'fortress') {
+  // Ambient floating warm embers in volcano/fortress or spooky wisps in night themes
+  if (theme === 'volcano' || theme === 'fortress' || theme === 'night') {
     ctx.save();
+    const isNight = theme === 'night';
     for (let i = 0; i < 14; i++) {
-      const ex = (i * 137 + time * 18 + Math.sin(time + i) * 25) % w;
-      const ey = h - (((time * (28 + (i % 4) * 9) + i * 73) % (h * 0.75)) + 60);
-      ctx.fillStyle = i % 2 === 0 ? '#FFD15C' : '#FF7B2E';
-      ctx.globalAlpha = 0.45 + Math.sin(time * 4 + i) * 0.25;
+      const ex = (i * 137 + time * (isNight ? 14 : 18) + Math.sin(time + i) * 25) % w;
+      const ey = h - (((time * ((isNight ? 18 : 28) + (i % 4) * 9) + i * 73) % (h * 0.75)) + 60);
+      ctx.fillStyle = isNight
+        ? i % 2 === 0
+          ? '#9EEAF9'
+          : '#FFE87A'
+        : i % 2 === 0
+        ? '#FFD15C'
+        : '#FF7B2E';
+      ctx.globalAlpha = 0.4 + Math.sin(time * 4 + i) * 0.25;
       ctx.beginPath();
       ctx.arc(ex, ey, 2.2 + (i % 3), 0, Math.PI * 2);
       ctx.fill();
@@ -308,6 +362,8 @@ function drawBackground(
       ? '#E5AF72'
       : theme === 'volcano'
       ? '#4A241A'
+      : theme === 'night'
+      ? '#1B2344'
       : '#422C31';
   const nearColor =
     theme === 'meadow' || theme === 'sky'
@@ -318,6 +374,8 @@ function drawBackground(
       ? '#D69656'
       : theme === 'volcano'
       ? '#63291A'
+      : theme === 'night'
+      ? '#121830'
       : '#563638';
 
   ctx.fillStyle = farColor;
@@ -796,7 +854,7 @@ function drawLiquidTile(
   } else {
     if (!isTop) {
       ctx.fillStyle = 'rgba(62, 148, 192, 0.82)';
-      ctx.fillRect(x - 0.5, y - 0.5, s + 1, s + 1);
+      ctx.fillRect(x, y, s, s);
       return;
     }
     ctx.fillStyle = 'rgba(98, 190, 228, 0.78)';
@@ -1521,6 +1579,145 @@ function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy, time: number) {
     ctx.lineTo(-6, -14);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+  } else if (enemy.kind === 'ghost') {
+    // Retro horror Floating Ghost (Duch) with spectral glow & wavy tattered tail!
+    const float = Math.sin(time * 4.5 + enemy.id) * 4;
+    const wave = Math.sin(time * 7 + enemy.id) * 3;
+    ctx.save();
+    ctx.globalAlpha = 0.26;
+    ctx.fillStyle = '#7CE8FF';
+    ctx.beginPath();
+    ctx.arc(0, -19 + float, 23, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Spectral stubby arms
+    ctx.fillStyle = flash ? '#FFF' : '#DDF2FF';
+    ctx.beginPath();
+    ctx.ellipse(15, -18 + float, 7, 4.5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Wavy sheet body
+    ctx.fillStyle = flash ? '#FFF' : '#EFF8FF';
+    ctx.beginPath();
+    ctx.arc(0, -23 + float, 15, Math.PI, 0, false);
+    ctx.lineTo(15, -4 + float + wave * 0.4);
+    ctx.lineTo(8, -10 + float - wave * 0.5);
+    ctx.lineTo(1, -3 + float + wave * 0.6);
+    ctx.lineTo(-7, -10 + float - wave * 0.4);
+    ctx.lineTo(-15, -4 + float + wave * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Soft blue bottom shading
+    ctx.fillStyle = '#B8DAF2';
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.ellipse(0, -11 + float, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Hollow dark haunting eyes + glowing cyan pupils
+    ctx.fillStyle = '#191D32';
+    ctx.beginPath();
+    ctx.ellipse(1, -24 + float, 3.6, 4.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(10, -24 + float, 3.2, 4.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7CE8FF';
+    ctx.beginPath();
+    ctx.arc(2.2, -24 + float, 1.3, 0, Math.PI * 2);
+    ctx.arc(10.8, -24 + float, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Spooky O-shaped wailing mouth
+    ctx.fillStyle = '#191D32';
+    ctx.beginPath();
+    ctx.ellipse(5.5, -15 + float, 3.8, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (enemy.kind === 'crow') {
+    // Retro horror Scary Crow (Straszny Kruk) with moonlit sheen, jagged wings, red eyes & amber hooked beak!
+    const flap = Math.sin(time * 16 + enemy.id) * 11;
+    // Subtle moonlit silhouette rim so the dark raven pops clearly against night skies
+    ctx.save();
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = '#9EB4F0';
+    ctx.beginPath();
+    ctx.ellipse(0, -19, 26, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Splayed tail feathers
+    ctx.fillStyle = flash ? '#FFF' : '#2C2545';
+    ctx.beginPath();
+    ctx.moveTo(-12, -16);
+    ctx.lineTo(-27, -20);
+    ctx.lineTo(-21, -14);
+    ctx.lineTo(-26, -8);
+    ctx.lineTo(-10, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Back wing sweeping high
+    ctx.fillStyle = flash ? '#FFF' : '#453B6B';
+    ctx.beginPath();
+    ctx.moveTo(-2, -22);
+    ctx.lineTo(-18, -40 - flap * 0.6);
+    ctx.lineTo(-8, -32 - flap * 0.35);
+    ctx.lineTo(2, -37 - flap * 0.5);
+    ctx.lineTo(6, -21);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Sleek dark slate-violet raven body
+    ctx.fillStyle = flash ? '#FFF' : '#31294E';
+    ctx.beginPath();
+    ctx.ellipse(0, -17, 15, 11, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Spiky raven head + crest feathers
+    ctx.fillStyle = flash ? '#FFF' : '#413766';
+    ctx.beginPath();
+    ctx.arc(9, -25, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = flash ? '#FFF' : '#2C2545';
+    ctx.beginPath();
+    ctx.moveTo(4, -33);
+    ctx.lineTo(0, -40);
+    ctx.lineTo(7, -34);
+    ctx.lineTo(9, -41);
+    ctx.lineTo(12, -33);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Front jagged wing with moonlit feather edge
+    ctx.fillStyle = flash ? '#FFF' : '#241E3B';
+    ctx.beginPath();
+    ctx.moveTo(1, -18);
+    ctx.lineTo(-16, -6 + flap * 0.75);
+    ctx.lineTo(-8, -11 + flap * 0.4);
+    ctx.lineTo(-2, -5 + flap * 0.5);
+    ctx.lineTo(4, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Sharp hooked yellow-amber beak
+    ctx.fillStyle = '#FFBE3B';
+    ctx.beginPath();
+    ctx.moveTo(16, -27);
+    ctx.lineTo(28, -23);
+    ctx.lineTo(24, -18);
+    ctx.lineTo(16, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Fierce glowing red eye + furrowed brow
+    ctx.fillStyle = '#FF3B30';
+    ctx.beginPath();
+    ctx.arc(12.5, -26, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(9.5, -30);
+    ctx.lineTo(16, -27.5);
     ctx.stroke();
   } else {
     // Boss: Retro Horror Vampire Count / Demon Lich King!
