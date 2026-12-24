@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed background for Android maskable icon cropping -->
+  <rect width="512" height="512" fill="#5C94FC"/>
+  <rect x="0" y="388" width="512" height="124" fill="#4BA84F"/>
+  <rect x="0" y="388" width="512" height="18" fill="#77D05E"/>
+  <!-- Scaled into central 72% safe zone -->
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <circle cx="420" cy="96" r="46" fill="#FFE76B" stroke="#2C1A12" stroke-width="14"/>
+    <ellipse cx="182" cy="176" rx="34" ry="40" fill="#7D543A" stroke="#2C1A12" stroke-width="18"/>
+    <ellipse cx="330" cy="176" rx="34" ry="40" fill="#7D543A" stroke="#2C1A12" stroke-width="18"/>
+    <ellipse cx="256" cy="272" rx="128" ry="108" fill="#C69567" stroke="#2C1A12" stroke-width="20"/>
+    <rect x="196" y="254" width="120" height="90" rx="42" fill="#7D543A" stroke="#2C1A12" stroke-width="16"/>
+    <path d="M236 280 L256 300 L276 280 M256 300 L256 326" stroke="#2C1A12" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <ellipse cx="164" cy="296" rx="28" ry="18" fill="#E57E77"/>
+    <ellipse cx="348" cy="296" rx="28" ry="18" fill="#E57E77"/>
+    <circle cx="192" cy="240" r="16" fill="#2C1A12"/>
+    <circle cx="320" cy="240" r="16" fill="#2C1A12"/>
+    <path d="M150 356 Q256 402 362 356 L362 396 Q256 442 150 396 Z" fill="#82BFA8" stroke="#2C1A12" stroke-width="18" stroke-linejoin="round"/>
+    <circle cx="256" cy="144" r="38" fill="#F48C25" stroke="#2C1A12" stroke-width="16"/>
+    <ellipse cx="288" cy="108" rx="28" ry="14" transform="rotate(-24 288 108)" fill="#58A84D" stroke="#2C1A12" stroke-width="12"/>
+  </g>
+</svg>
