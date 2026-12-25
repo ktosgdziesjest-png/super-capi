@@ -1,4 +1,4 @@
-import { LevelDef, TileType } from './types';
+import { BossId, LevelDef, TileType } from './types';
 
 function makeGrid(cols: number, rows: number): TileType[][] {
   return Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty' as TileType));
@@ -130,7 +130,7 @@ function buildMeadowLevel(): LevelDef {
       { kind: 'burbaczek', col: 21, row: 11, patrolRange: 2.5 },
       { kind: 'hopper', col: 34, row: 11, patrolRange: 3 },
       { kind: 'burbaczek', col: 43, row: 9, patrolRange: 2.5 },
-      { kind: 'swooper', col: 50, row: 6, patrolRange: 5 },
+      { kind: 'swooper', col: 50, row: 7, patrolRange: 5 },
       { kind: 'burbaczek', col: 58, row: 11, patrolRange: 4 },
       { kind: 'spitter', col: 68, row: 11, patrolRange: 2 },
       { kind: 'hopper', col: 85, row: 11, patrolRange: 3 },
@@ -233,11 +233,11 @@ function buildDesertLevel(): LevelDef {
     enemies: [
       { kind: 'burbaczek', col: 13, row: 11, patrolRange: 3 },
       { kind: 'spitter', col: 29, row: 10, patrolRange: 2 },
-      { kind: 'swooper', col: 39, row: 6, patrolRange: 5 },
+      { kind: 'swooper', col: 39, row: 7, patrolRange: 5 },
       { kind: 'lavaFrog', col: 42, row: 12, patrolRange: 2 },
       { kind: 'hopper', col: 50, row: 11, patrolRange: 3 },
       { kind: 'spitter', col: 58, row: 9, patrolRange: 2 },
-      { kind: 'swooper', col: 73, row: 5, patrolRange: 6 },
+      { kind: 'swooper', col: 73, row: 7, patrolRange: 6 },
       { kind: 'burbaczek', col: 89, row: 11, patrolRange: 3 },
     ],
     movingPlatforms: [
@@ -339,7 +339,7 @@ function buildVolcanoLevel(): LevelDef {
     ],
     enemies: [
       { kind: 'lavaFrog', col: 21, row: 10, patrolRange: 3 },
-      { kind: 'swooper', col: 29, row: 5, patrolRange: 5 },
+      { kind: 'swooper', col: 29, row: 7, patrolRange: 5 },
       { kind: 'lavaFrog', col: 36, row: 10, patrolRange: 4 },
       { kind: 'burbaczek', col: 48, row: 9, patrolRange: 2.5 },
       { kind: 'lavaFrog', col: 62, row: 10, patrolRange: 4 },
@@ -387,6 +387,9 @@ function buildFortressLevel(): LevelDef {
   fillRect(tiles, 79, 8, 83, 8, 'platform');
   tiles[5][74] = 'citrusBlock';
   tiles[5][75] = 'citrusBlock';
+  tiles[9][70] = 'brick';
+  tiles[9][72] = 'brick';
+  tiles[9][74] = 'brick';
 
   // Wall boundaries & ceiling beams
   fillRect(tiles, 0, 0, 0, 15, 'castle');
@@ -404,7 +407,7 @@ function buildFortressLevel(): LevelDef {
     code: '1-4',
     name: 'Zamek Ananasowego Króla',
     theme: 'fortress',
-    description: 'Pokonaj Hrabiego Wampira za pomocą rzep i ananasowych pocisków!',
+    description: 'Pokonaj Zszywańca za pomocą rzep i ananasowych pocisków!',
     cols,
     rows,
     tiles,
@@ -436,11 +439,13 @@ function buildFortressLevel(): LevelDef {
       { kind: 'lavaFrog', col: 23, row: 12, patrolRange: 3 },
       { kind: 'hopper', col: 39, row: 11, patrolRange: 3 },
       { kind: 'spitter', col: 47, row: 6, patrolRange: 2 },
-      { kind: 'swooper', col: 58, row: 6, patrolRange: 4 },
+      { kind: 'swooper', col: 58, row: 7, patrolRange: 4 },
       { kind: 'boss', col: 82, row: 9, patrolRange: 6 },
     ],
     movingPlatforms: [],
     hasBoss: true,
+    bossId: 'patchwork',
+    bossArenaStartCol: 63,
   };
 }
 
@@ -511,11 +516,11 @@ function buildSkyLevel(): LevelDef {
     coins,
     pickups: [{ col: 13, row: 10, kind: 'jump' }],
     enemies: [
-      { kind: 'swooper', col: 22, row: 5, patrolRange: 4 },
-      { kind: 'swooper', col: 36, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 22, row: 7, patrolRange: 4 },
+      { kind: 'swooper', col: 36, row: 7, patrolRange: 5 },
       { kind: 'burbaczek', col: 53, row: 9, patrolRange: 3 },
       { kind: 'hopper', col: 59, row: 9, patrolRange: 2.5 },
-      { kind: 'swooper', col: 73, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 73, row: 7, patrolRange: 5 },
       { kind: 'burbaczek', col: 87, row: 9, patrolRange: 3 },
     ],
     movingPlatforms: [
@@ -601,7 +606,7 @@ function buildForestLevel(): LevelDef {
       { kind: 'spitter', col: 22, row: 5, patrolRange: 2 },
       { kind: 'hopper', col: 44, row: 8, patrolRange: 3 },
       { kind: 'burbaczek', col: 54, row: 11, patrolRange: 4 },
-      { kind: 'swooper', col: 67, row: 6, patrolRange: 4 },
+      { kind: 'swooper', col: 67, row: 7, patrolRange: 4 },
       { kind: 'spitter', col: 84, row: 8, patrolRange: 2 },
       { kind: 'hopper', col: 90, row: 11, patrolRange: 3 },
     ],
@@ -680,7 +685,7 @@ function buildCanyonLevel(): LevelDef {
       { kind: 'spitter', col: 24, row: 9, patrolRange: 1.5 },
       { kind: 'hopper', col: 32, row: 7, patrolRange: 2 },
       { kind: 'lavaFrog', col: 52, row: 12, patrolRange: 4 },
-      { kind: 'swooper', col: 58, row: 5, patrolRange: 5 },
+      { kind: 'swooper', col: 58, row: 7, patrolRange: 5 },
       { kind: 'burbaczek', col: 66, row: 11, patrolRange: 3 },
       { kind: 'spitter', col: 79, row: 11, patrolRange: 2 },
       { kind: 'hopper', col: 93, row: 10, patrolRange: 3 },
@@ -766,12 +771,12 @@ function buildHotSpringsLevel(): LevelDef {
     ],
     enemies: [
       { kind: 'lavaFrog', col: 20, row: 10, patrolRange: 4 },
-      { kind: 'swooper', col: 28, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 28, row: 7, patrolRange: 5 },
       { kind: 'lavaFrog', col: 38, row: 10, patrolRange: 4 },
       { kind: 'spitter', col: 32, row: 6, patrolRange: 1.5 },
       { kind: 'lavaFrog', col: 68, row: 10, patrolRange: 4 },
       { kind: 'lavaFrog', col: 78, row: 10, patrolRange: 4 },
-      { kind: 'swooper', col: 85, row: 4, patrolRange: 5 },
+      { kind: 'swooper', col: 85, row: 7, patrolRange: 5 },
       { kind: 'hopper', col: 98, row: 9, patrolRange: 2.5 },
     ],
     movingPlatforms: [
@@ -857,7 +862,7 @@ function buildCitadelLevel(): LevelDef {
       { kind: 'spitter', col: 36, row: 7, patrolRange: 2 },
       { kind: 'hopper', col: 44, row: 10, patrolRange: 3 },
       { kind: 'lavaFrog', col: 54, row: 12, patrolRange: 3 },
-      { kind: 'swooper', col: 60, row: 4, patrolRange: 4 },
+      { kind: 'swooper', col: 60, row: 7, patrolRange: 4 },
       { kind: 'spitter', col: 70, row: 6, patrolRange: 2 },
       { kind: 'burbaczek', col: 90, row: 10, patrolRange: 2.5 },
     ],
@@ -892,6 +897,9 @@ function buildFinaleLevel(): LevelDef {
   fillRect(tiles, 80, 8, 85, 8, 'platform');
   tiles[5][73] = 'citrusBlock';
   tiles[5][75] = 'citrusBlock';
+  tiles[9][70] = 'brick';
+  tiles[9][72] = 'brick';
+  tiles[9][74] = 'brick';
 
   tiles[8][7] = 'citrusBlock';
   tiles[8][10] = 'citrusBlock';
@@ -912,7 +920,7 @@ function buildFinaleLevel(): LevelDef {
     code: '2-6',
     name: 'Tron Cytrusowego Króla',
     theme: 'fortress',
-    description: 'Wielki finał! Wszystkie 4 cytrusy, lawowa fosa i starcie z Hrabią Wampirem!',
+    description: 'Wielki finał! Wszystkie 4 cytrusy, lawowa fosa i starcie z Gargulcem Burzowym!',
     cols,
     rows,
     tiles,
@@ -946,7 +954,7 @@ function buildFinaleLevel(): LevelDef {
     enemies: [
       { kind: 'burbaczek', col: 12, row: 11, patrolRange: 2 },
       { kind: 'lavaFrog', col: 25, row: 12, patrolRange: 4 },
-      { kind: 'swooper', col: 33, row: 5, patrolRange: 5 },
+      { kind: 'swooper', col: 33, row: 7, patrolRange: 5 },
       { kind: 'spitter', col: 48, row: 7, patrolRange: 2 },
       { kind: 'hopper', col: 54, row: 11, patrolRange: 3 },
       { kind: 'boss', col: 83, row: 9, patrolRange: 6 },
@@ -955,6 +963,8 @@ function buildFinaleLevel(): LevelDef {
       { col: 58, row: 10, endCol: 60, endRow: 10, widthTiles: 2, speed: 1.6 },
     ],
     hasBoss: true,
+    bossId: 'gargoyle',
+    bossArenaStartCol: 61,
   };
 }
 
@@ -968,6 +978,7 @@ interface ExtraLevelConfig {
   hazard: 'water' | 'lava' | 'gap';
   variant: 0 | 1 | 2 | 3;
   hasBoss?: boolean;
+  bossId?: BossId;
   enemyPack: LevelDef['enemies'][number]['kind'][];
   extraEnemies?: LevelDef['enemies'];
 }
@@ -1027,6 +1038,9 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
     fillRect(tiles, 66, 8, 72, 8, 'platform');
     fillRect(tiles, 78, 8, 84, 8, 'platform');
     tiles[5][75] = 'citrusBlock';
+    tiles[9][70] = 'brick';
+    tiles[9][72] = 'brick';
+    tiles[9][74] = 'brick';
   } else {
     fillRect(tiles, 68, 9, 73, 9, 'platform');
     tiles[6][70] = 'citrusBlock';
@@ -1055,15 +1069,15 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
   for (let c = 67; c <= 74; c += 2) coins.push({ col: c, row: 7 });
 
   const isFlyer = (k: LevelDef['enemies'][number]['kind']) =>
-    k === 'swooper' || k === 'ghost' || k === 'crow';
+    k === 'swooper' || k === 'ghost' || k === 'crow' || k === 'facelessShadow';
   const [e0, e1, e2, e3] = cfg.enemyPack;
   const enemies: LevelDef['enemies'] = [
     { kind: e0, col: 13, row: isFlyer(e0) ? 7 : 11, patrolRange: 3.5 },
-    { kind: e1, col: 23, row: isFlyer(e1) ? 5 : 9, patrolRange: 4.5 },
-    { kind: e2, col: 36, row: isFlyer(e2) ? 6 : cfg.variant % 2 === 0 ? 8 : 11, patrolRange: 3.5 },
-    { kind: e3, col: 45, row: isFlyer(e3) ? 5 : 11, patrolRange: 4 },
-    { kind: e1, col: 54, row: isFlyer(e1) ? 5 : cfg.hazard === 'lava' ? 12 : 8, patrolRange: 4.5 },
-    { kind: e0, col: 69, row: isFlyer(e0) ? 6 : cfg.hasBoss ? 11 : 8, patrolRange: 3.5 },
+    { kind: e1, col: 23, row: isFlyer(e1) ? 7 : 9, patrolRange: 4.5 },
+    { kind: e2, col: 36, row: isFlyer(e2) ? 7 : cfg.variant % 2 === 0 ? 8 : 11, patrolRange: 3.5 },
+    { kind: e3, col: 45, row: isFlyer(e3) ? 7 : 11, patrolRange: 4 },
+    { kind: e1, col: 54, row: isFlyer(e1) ? 7 : cfg.hazard === 'lava' ? 12 : 8, patrolRange: 4.5 },
+    { kind: e0, col: 69, row: isFlyer(e0) ? 7 : cfg.hasBoss ? 11 : 8, patrolRange: 3.5 },
   ];
   if (cfg.extraEnemies) {
     enemies.push(...cfg.extraEnemies);
@@ -1071,7 +1085,7 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
   if (cfg.hasBoss) {
     enemies.push({ kind: 'boss', col: 83, row: 9, patrolRange: 6 });
   } else {
-    enemies.push({ kind: e2, col: 76, row: isFlyer(e2) ? 6 : 11, patrolRange: 3.5 });
+    enemies.push({ kind: e2, col: 76, row: isFlyer(e2) ? 7 : 11, patrolRange: 3.5 });
   }
 
   return {
@@ -1104,13 +1118,20 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
       ...(cfg.hasBoss ? [{ col: 75, row: 5, content: 'heart' as const }] : [{ col: 70, row: 6, content: 'heart' as const }]),
     ],
     coins,
-    pickups:
-      cfg.hazard === 'lava'
+    pickups: [
+      ...(cfg.hazard === 'lava'
         ? [
-            { col: 16, row: 11, kind: 'lava' },
-            { col: 47, row: 11, kind: 'lava' },
+            { col: 16, row: 11, kind: 'lava' as const },
+            { col: 47, row: 11, kind: 'lava' as const },
           ]
-        : [{ col: 12, row: 11, kind: 'pineapple' }],
+        : [{ col: 12, row: 11, kind: 'pineapple' as const }]),
+      ...(cfg.bossId === 'vampire'
+        ? [
+            { col: 61, row: 11, kind: 'pineapple' as const },
+            { col: 76, row: 11, kind: 'pineapple' as const },
+          ]
+        : []),
+    ],
     enemies,
     movingPlatforms:
       cfg.hazard === 'gap'
@@ -1120,6 +1141,8 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
           ]
         : [{ col: 55, row: 10, endCol: 59, endRow: 10, widthTiles: 2, speed: 1.4 }],
     hasBoss: Boolean(cfg.hasBoss),
+    bossId: cfg.bossId,
+    bossArenaStartCol: cfg.hasBoss ? 60 : undefined,
   };
 }
 
@@ -1188,12 +1211,13 @@ const RAW_LEVELS: LevelDef[] = [
     code: '2-5',
     name: 'Grobowiec Faraona',
     theme: 'fortress',
-    description: 'Pustynna twierdza i starcie z Hrabią Wampirem!',
+    description: 'Pustynna twierdza i starcie z Faraonem Bandażnikiem!',
     groundTile: 'castle',
     fillTile: 'castle',
     hazard: 'lava',
     variant: 0,
     hasBoss: true,
+    bossId: 'pharaoh',
     enemyPack: ['spitter', 'lavaFrog', 'hopper', 'swooper'],
   }),
 
@@ -1226,12 +1250,13 @@ const RAW_LEVELS: LevelDef[] = [
     code: '3-5',
     name: 'Twierdza Popiołów',
     theme: 'fortress',
-    description: 'Ognista sala tronowa Hrabiego Wampira!',
+    description: 'Ognista sala tronowa Dyniowego Demona!',
     groundTile: 'castle',
     fillTile: 'castle',
     hazard: 'lava',
     variant: 3,
     hasBoss: true,
+    bossId: 'pumpkin',
     enemyPack: ['burbaczek', 'lavaFrog', 'spitter', 'swooper'],
   }),
 
@@ -1272,12 +1297,13 @@ const RAW_LEVELS: LevelDef[] = [
     fillTile: 'dirt',
     hazard: 'water',
     variant: 0,
-    enemyPack: ['ghost', 'swooper', 'crow', 'swooper'],
+    enemyPack: ['ghost', 'werewolf', 'crow', 'hauntedDoll'],
     extraEnemies: [
-      { kind: 'swooper', col: 18, row: 5, patrolRange: 4 },
-      { kind: 'swooper', col: 32, row: 6, patrolRange: 5 },
-      { kind: 'crow', col: 61, row: 5, patrolRange: 5.5 },
-      { kind: 'ghost', col: 80, row: 8, patrolRange: 4 },
+      { kind: 'swooper', col: 18, row: 7, patrolRange: 4 },
+      { kind: 'swooper', col: 32, row: 7, patrolRange: 5 },
+      { kind: 'crow', col: 61, row: 7, patrolRange: 5.5 },
+      { kind: 'ghost', col: 80, row: 7, patrolRange: 4 },
+      { kind: 'facelessShadow', col: 47, row: 7, patrolRange: 4 },
     ],
   }),
   buildExtraLevel({
@@ -1289,12 +1315,13 @@ const RAW_LEVELS: LevelDef[] = [
     fillTile: 'dirt',
     hazard: 'water',
     variant: 1,
-    enemyPack: ['crow', 'swooper', 'ghost', 'swooper'],
+    enemyPack: ['crow', 'hauntedDoll', 'ghost', 'werewolf'],
     extraEnemies: [
-      { kind: 'swooper', col: 28, row: 5, patrolRange: 4.5 },
+      { kind: 'swooper', col: 28, row: 7, patrolRange: 4.5 },
       { kind: 'ghost', col: 41, row: 7, patrolRange: 4 },
-      { kind: 'swooper', col: 65, row: 5, patrolRange: 5 },
-      { kind: 'crow', col: 73, row: 4, patrolRange: 6 },
+      { kind: 'swooper', col: 65, row: 7, patrolRange: 5 },
+      { kind: 'crow', col: 73, row: 7, patrolRange: 6 },
+      { kind: 'facelessShadow', col: 52, row: 7, patrolRange: 4 },
     ],
   }),
   buildExtraLevel({
@@ -1306,12 +1333,12 @@ const RAW_LEVELS: LevelDef[] = [
     fillTile: 'dirt',
     hazard: 'gap',
     variant: 2,
-    enemyPack: ['ghost', 'crow', 'swooper', 'ghost'],
+    enemyPack: ['ghost', 'crow', 'facelessShadow', 'hauntedDoll'],
     extraEnemies: [
-      { kind: 'swooper', col: 16, row: 5, patrolRange: 4 },
-      { kind: 'swooper', col: 38, row: 4, patrolRange: 5 },
-      { kind: 'swooper', col: 58, row: 6, patrolRange: 4.5 },
-      { kind: 'crow', col: 66, row: 5, patrolRange: 5 },
+      { kind: 'swooper', col: 16, row: 7, patrolRange: 4 },
+      { kind: 'swooper', col: 38, row: 7, patrolRange: 5 },
+      { kind: 'swooper', col: 58, row: 7, patrolRange: 4.5 },
+      { kind: 'crow', col: 66, row: 7, patrolRange: 5 },
     ],
   }),
   buildExtraLevel({
@@ -1323,13 +1350,13 @@ const RAW_LEVELS: LevelDef[] = [
     fillTile: 'castle',
     hazard: 'gap',
     variant: 3,
-    enemyPack: ['crow', 'swooper', 'crow', 'ghost'],
+    enemyPack: ['crow', 'werewolf', 'hauntedDoll', 'ghost'],
     extraEnemies: [
-      { kind: 'swooper', col: 19, row: 4, patrolRange: 5 },
-      { kind: 'swooper', col: 31, row: 5, patrolRange: 4.5 },
-      { kind: 'swooper', col: 49, row: 5, patrolRange: 5 },
+      { kind: 'swooper', col: 19, row: 7, patrolRange: 5 },
+      { kind: 'swooper', col: 31, row: 7, patrolRange: 4.5 },
+      { kind: 'swooper', col: 49, row: 7, patrolRange: 5 },
       { kind: 'ghost', col: 63, row: 7, patrolRange: 4.5 },
-      { kind: 'crow', col: 79, row: 5, patrolRange: 6 },
+      { kind: 'crow', col: 79, row: 7, patrolRange: 6 },
     ],
   }),
   buildExtraLevel({
@@ -1342,21 +1369,161 @@ const RAW_LEVELS: LevelDef[] = [
     hazard: 'lava',
     variant: 0,
     hasBoss: true,
-    enemyPack: ['ghost', 'swooper', 'crow', 'swooper'],
+    bossId: 'vampire',
+    enemyPack: ['ghost', 'facelessShadow', 'crow', 'werewolf'],
     extraEnemies: [
-      { kind: 'swooper', col: 25, row: 5, patrolRange: 5 },
-      { kind: 'crow', col: 42, row: 4, patrolRange: 6 },
-      { kind: 'swooper', col: 61, row: 5, patrolRange: 4.5 },
+      { kind: 'werewolf', col: 25, row: 11, patrolRange: 5 },
+      { kind: 'crow', col: 42, row: 7, patrolRange: 6 },
+      { kind: 'swooper', col: 61, row: 7, patrolRange: 4.5 },
       { kind: 'ghost', col: 74, row: 7, patrolRange: 4 },
+      { kind: 'hauntedDoll', col: 52, row: 11, patrolRange: 3 },
     ],
   }),
 ];
+
+function levelSeed(code: string, index: number): number {
+  let seed = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    seed = Math.imul(seed ^ code.charCodeAt(i), 16777619);
+  }
+  return (seed ^ index) >>> 0;
+}
+
+function findFloorTile(level: LevelDef, row: number, anchorCol: number): TileType {
+  const startCol = Math.max(1, Math.min(level.cols - 2, anchorCol));
+  for (let col = startCol; col >= Math.max(1, startCol - 10); col--) {
+    const tile = level.tiles[row]?.[col];
+    if (tile && tile !== 'empty' && tile !== 'lava' && tile !== 'water' && tile !== 'spike') {
+      return tile;
+    }
+  }
+  for (let col = startCol + 1; col <= Math.min(level.cols - 2, startCol + 10); col++) {
+    const tile = level.tiles[row]?.[col];
+    if (tile && tile !== 'empty' && tile !== 'lava' && tile !== 'water' && tile !== 'spike') {
+      return tile;
+    }
+  }
+  return level.theme === 'night' || level.theme === 'fortress' ? 'castle' : 'ground';
+}
+
+function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
+  const seed = levelSeed(level.code, index);
+  const extraCols = 22 + (seed % 5);
+  const insertionCol = level.hasBoss
+    ? level.bossArenaStartCol ?? Math.max(12, level.goal.col - 12)
+    : Math.max(12, level.goal.col - 8);
+  const newCols = level.cols + extraCols;
+  const floorRow = Math.min(level.rows - 2, level.goal.row + 2);
+  const floorTile = findFloorTile(level, floorRow, insertionCol);
+  const belowTile = findFloorTile(level, Math.min(level.rows - 1, floorRow + 1), insertionCol);
+  const tiles = level.tiles.map((row) => [
+    ...row.slice(0, insertionCol),
+    ...Array.from({ length: extraCols }, () => 'empty' as TileType),
+    ...row.slice(insertionCol),
+  ]);
+
+  // Insert a longer, varied route before the final approach or boss arena.
+  for (let col = insertionCol; col < insertionCol + extraCols; col++) {
+    tiles[floorRow][col] = floorTile;
+    for (let row = floorRow + 1; row < level.rows; row++) {
+      tiles[row][col] = belowTile;
+    }
+  }
+
+  const routeStart = insertionCol + 2;
+  const pattern = seed % 4;
+  const movingPlatforms: LevelDef['movingPlatforms'] = level.movingPlatforms.map((platform) => ({
+    ...platform,
+    col: platform.col >= insertionCol ? platform.col + extraCols : platform.col,
+    endCol: platform.endCol >= insertionCol ? platform.endCol + extraCols : platform.endCol,
+  }));
+  if (pattern === 0) {
+    fillRect(tiles, routeStart, floorRow - 3, routeStart + 3, floorRow - 3, 'platform');
+    fillRect(tiles, routeStart + 11, floorRow - 4, routeStart + 14, floorRow - 4, 'platform');
+  } else if (pattern === 1) {
+    if (level.hasBoss) {
+      fillRect(tiles, routeStart + 2, floorRow - 3, routeStart + 5, floorRow - 3, 'platform');
+      fillRect(tiles, routeStart + 12, floorRow - 2, routeStart + 15, floorRow - 2, 'platform');
+    } else {
+      tiles[floorRow - 3][routeStart + 2] = 'brick';
+      tiles[floorRow - 3][routeStart + 3] = 'citrusBlock';
+      tiles[floorRow - 3][routeStart + 4] = 'brick';
+      tiles[floorRow - 2][routeStart + 12] = 'citrusBlock';
+    }
+    tiles[floorRow - 1][routeStart + 8] = floorTile;
+  } else if (pattern === 2) {
+    movingPlatforms.push({
+      col: routeStart + 5,
+      row: floorRow - 3,
+      endCol: routeStart + 11,
+      endRow: floorRow - 4,
+      widthTiles: 2.5,
+      speed: 1.15,
+    });
+    fillRect(tiles, routeStart + 14, floorRow - 3, routeStart + 17, floorRow - 3, 'platform');
+  } else {
+    fillRect(tiles, routeStart + 2, floorRow - 3, routeStart + 5, floorRow - 3, 'platform');
+    fillRect(tiles, routeStart + 10, floorRow - 4, routeStart + 13, floorRow - 4, 'platform');
+    tiles[floorRow - 1][routeStart + 18] = floorTile;
+  }
+
+  const bonusCoins: LevelDef['coins'] = [];
+  for (let coin = 0; coin < 6; coin++) {
+    const col = routeStart + 2 + coin * 3;
+    const row = floorRow - 5 + ((pattern + coin) % 2);
+    bonusCoins.push({ col, row, kind: coin === 2 || coin === 5 ? 'cherry' : 'coin' });
+  }
+
+  const groundEnemyKinds = level.enemies
+    .map((enemy) => enemy.kind)
+    .filter((kind) => kind !== 'boss' && kind !== 'swooper' && kind !== 'ghost' && kind !== 'crow' && kind !== 'facelessShadow');
+  const extraEnemyKind = groundEnemyKinds.length > 0 ? groundEnemyKinds[seed % groundEnemyKinds.length] : 'hopper';
+  const enemies: LevelDef['enemies'] = [
+    ...level.enemies.map((enemy) => ({
+      ...enemy,
+      col: enemy.col >= insertionCol ? enemy.col + extraCols : enemy.col,
+    })),
+    { kind: extraEnemyKind, col: insertionCol + 10, row: floorRow - 1, patrolRange: 2.5 },
+  ];
+
+  return {
+    ...level,
+    cols: newCols,
+    tiles,
+    goal: { ...level.goal, col: level.goal.col + extraCols },
+    bossArenaStartCol:
+      level.bossArenaStartCol === undefined
+        ? undefined
+        : level.bossArenaStartCol + extraCols,
+    tufts: level.tufts.map((tuft) => ({
+      ...tuft,
+      col: tuft.col >= insertionCol ? tuft.col + extraCols : tuft.col,
+    })),
+    rewards: level.rewards.map((reward) => ({
+      ...reward,
+      col: reward.col >= insertionCol ? reward.col + extraCols : reward.col,
+    })),
+    coins: [
+      ...level.coins.map((coin) => ({
+        ...coin,
+        col: coin.col >= insertionCol ? coin.col + extraCols : coin.col,
+      })),
+      ...bonusCoins,
+    ],
+    pickups: level.pickups.map((pickup) => ({
+      ...pickup,
+      col: pickup.col >= insertionCol ? pickup.col + extraCols : pickup.col,
+    })),
+    enemies,
+    movingPlatforms,
+  };
+}
 
 export const LEVELS: LevelDef[] = RAW_LEVELS.map((lvl, idx) => {
   const world = Math.floor(idx / 5) + 1;
   const stage = (idx % 5) + 1;
   return {
-    ...lvl,
+    ...extendAndVaryLevel(lvl, idx),
     id: idx,
     code: `${world}-${stage}`,
   };

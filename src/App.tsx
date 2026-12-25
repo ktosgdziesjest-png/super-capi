@@ -27,6 +27,7 @@ const INITIAL_HUD: HudSnapshot = {
   totalCherries: 0,
   bestScore: 0,
   progressPct: 0,
+  bossName: null,
   bossHp: 0,
   bossMaxHp: 0,
   damageTaken: 0,
@@ -51,7 +52,7 @@ const INITIAL_HUD: HudSnapshot = {
   muted: false,
   musicEnabled: true,
   highestUnlocked: LEVELS.length - 1,
-  unlockedSkins: ['scarf'],
+  unlockedSkins: ['scarf', 'papi', 'leon', 'kajtek'],
   newlyUnlockedSkin: null,
   toastText: '',
 };

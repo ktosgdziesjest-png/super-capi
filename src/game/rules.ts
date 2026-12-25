@@ -10,6 +10,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === 'ground' ||
     tile === 'dirt' ||
     tile === 'brick' ||
+    tile === 'crackedBrick' ||
     tile === 'crate' ||
     tile === 'citrusBlock' ||
     tile === 'usedBlock' ||
@@ -72,13 +73,13 @@ export function stepLavaVelocity(
   dt: number
 ): { vx: number; vy: number } {
   const targetVx = inputX * LAVA_SWIM_SPEED;
-  const targetVy = inputY !== 0 ? inputY * LAVA_SWIM_SPEED : 26;
+  const targetVy = inputY < 0 ? -LAVA_SWIM_SPEED * 1.4 : inputY > 0 ? LAVA_SWIM_SPEED : 26;
   const blend = Math.min(1, LAVA_DRAG * dt);
   const nextVx = vx + (targetVx - vx) * blend;
   const nextVy = vy + (targetVy - vy) * blend + LAVA_GRAVITY * dt * (inputY < 0 ? 0.15 : 0.45);
   return {
     vx: Math.max(-LAVA_SWIM_SPEED * 1.15, Math.min(LAVA_SWIM_SPEED * 1.15, nextVx)),
-    vy: Math.max(-LAVA_SWIM_SPEED * 1.25, Math.min(LAVA_SWIM_SPEED * 0.95, nextVy)),
+    vy: Math.max(-LAVA_SWIM_SPEED * 1.6, Math.min(LAVA_SWIM_SPEED * 0.95, nextVy)),
   };
 }
 

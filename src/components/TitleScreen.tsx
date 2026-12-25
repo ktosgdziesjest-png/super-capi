@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Lock, Skull, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { SKIN_LIST } from '../game/constants';
+import { BOSS_DEFS, SKIN_LIST } from '../game/constants';
 import { LEVELS, WORLDS } from '../game/levels';
 import { GameMode, LevelTheme, SkinId } from '../game/types';
 import { CapybaraFullPreview } from './CapybaraFullPreview';
@@ -169,7 +169,7 @@ export function TitleScreen({
           <div className="card-ink rounded-2xl p-4 [@media(max-height:520px)]:p-2.5 flex flex-col justify-between gap-2 [@media(max-height:520px)]:gap-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base [@media(max-height:520px)]:text-sm font-bold text-[#2C1A12]">
-                Skórka kapibary
+                Twoja Kapibara
               </h2>
               <span className="text-xs font-bold text-[#5C3C2D] whitespace-nowrap">
                 {previewIdx + 1}/{SKIN_LIST.length} · Odblokowano {unlockedSkins.length}/{SKIN_LIST.length}
@@ -213,6 +213,11 @@ export function TitleScreen({
                 <div className="font-display text-lg [@media(max-height:520px)]:text-sm font-bold text-[#2C1A12] leading-tight text-center">
                   {currentSkin.name}
                 </div>
+                {currentSkin.species !== 'capybara' && (
+                  <div className="text-[11px] [@media(max-height:520px)]:text-[9px] font-semibold text-[#5C3C2D] text-center">
+                    {currentSkin.tagline}
+                  </div>
+                )}
                 <div className="text-xs [@media(max-height:520px)]:text-[10px] font-semibold text-[#5C3C2D] text-center">
                   {isSkinUnlocked
                     ? currentSkin.perkLabel
@@ -332,7 +337,9 @@ export function TitleScreen({
                 {currentLevel.hasBoss && (
                   <span className="inline-flex items-center gap-1 rounded-lg bg-[#2E1B38] px-2.5 py-0.5 text-[11px] [@media(max-height:520px)]:text-[10px] font-bold text-[#FFD15C]">
                     <Skull size={12} />
-                    <span>Boss: Hrabia Wampir</span>
+                    <span>
+                      Boss: {BOSS_DEFS[currentLevel.bossId ?? 'vampire'].name} · {BOSS_DEFS[currentLevel.bossId ?? 'vampire'].attack}
+                    </span>
                   </span>
                 )}
               </div>

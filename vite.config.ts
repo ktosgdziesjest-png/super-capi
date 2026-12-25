@@ -2,8 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(() => {
   return {
@@ -15,9 +18,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Super Capibara Mario',
+          name: 'Super Capibara',
           short_name: 'Capibara',
-          description: 'Retro platformówka z kapibarami, 20 poziomami, 4 światami, trybem co-op i sterowaniem dotykowym na Androida.',
+          description: 'Retro platformówka z 25 poziomami w 5 światach, 14 postaciami, trybem co-op i sterowaniem dotykowym.',
           lang: 'pl',
           theme_color: '#5C94FC',
           background_color: '#5C94FC',
@@ -83,6 +86,24 @@ export default defineConfig(() => {
           enabled: false,
         },
       }),
+      {
+        name: 'prune-unused-public-assets',
+        apply: 'build',
+        closeBundle: {
+          order: 'pre',
+          handler(error?: Error): void {
+            if (error) return;
+            const distDir = path.resolve(projectRoot, 'dist');
+            const unusedAssets = [
+              path.resolve(distDir, 'favicon.ico'),
+              path.resolve(distDir, 'assets/aistudio/hinh-nen-kapibara-30-473x1024-1606820407_67f52823.jpg'),
+            ];
+            for (const asset of unusedAssets) {
+              if (fs.existsSync(asset)) fs.rmSync(asset);
+            }
+          },
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -93,8 +114,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(projectRoot, 'dist');
+          const srcAssets = path.resolve(projectRoot, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -110,7 +131,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': projectRoot,
       },
     },
     server: {

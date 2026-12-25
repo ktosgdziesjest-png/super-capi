@@ -1,6 +1,6 @@
 {
-  "name": "Super Capibara Mario",
-  "description": "Urocza platformówka w stylu openSMB2 z 5 skórkami kapibar, trybem co-op dla 2 graczy, nowymi poziomami i cytrusowymi power-upami.",
+  "name": "Super Capibara",
+  "description": "Urocza platformówka z 25 poziomami w 5 światach, 14 postaciami, trybem co-op dla 2 graczy i cytrusowymi power-upami.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

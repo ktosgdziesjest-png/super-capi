@@ -6,7 +6,7 @@ export function TitleEmblem() {
       viewBox="0 0 560 120"
       className="w-full max-w-[490px] h-auto select-none drop-shadow-[0_5px_0_rgba(44,26,18,1)]"
       role="img"
-      aria-label="Super Capibara Mario"
+      aria-label="Super Capibara"
     >
       {/* Cute capybara ear peeking behind the S */}
       <ellipse cx="78" cy="30" rx="14" ry="15" fill="#7D543A" stroke="#2C1A12" strokeWidth="5" />
@@ -52,7 +52,7 @@ export function TitleEmblem() {
         paintOrder="stroke fill"
         letterSpacing="1"
       >
-        CAPIBARA MARIO
+        CAPIBARA
       </text>
     </svg>
   );

@@ -2,6 +2,10 @@ export type GamePhase = 'title' | 'playing' | 'paused' | 'victory' | 'defeat';
 
 export type GameMode = '1p' | '2p';
 
+export type CharacterSpecies = 'capybara' | 'frenchBulldog' | 'cat';
+
+export type BossId = 'patchwork' | 'pharaoh' | 'pumpkin' | 'gargoyle' | 'vampire';
+
 export type SkinId =
   | 'scarf'
   | 'dj'
@@ -13,7 +17,10 @@ export type SkinId =
   | 'cactus'
   | 'lava'
   | 'knight'
-  | 'king';
+  | 'king'
+  | 'papi'
+  | 'leon'
+  | 'kajtek';
 
 export type CitrusType = 'lava' | 'pineapple' | 'jump' | 'shield';
 
@@ -22,6 +29,7 @@ export type TileType =
   | 'ground'
   | 'dirt'
   | 'brick'
+  | 'crackedBrick'
   | 'crate'
   | 'citrusBlock'
   | 'usedBlock'
@@ -44,6 +52,9 @@ export type EnemyKind =
   | 'lavaFrog'
   | 'ghost'
   | 'crow'
+  | 'werewolf'
+  | 'hauntedDoll'
+  | 'facelessShadow'
   | 'boss';
 
 export type LevelTheme =
@@ -69,6 +80,7 @@ export interface HighScoreEntry {
 
 export interface SkinDef {
   id: SkinId;
+  species: CharacterSpecies;
   name: string;
   tagline: string;
   fur: string;
@@ -127,7 +139,7 @@ export interface GrassTuft {
 
 export interface PickupItem {
   id: number;
-  kind: 'coin' | 'cherry' | 'heart' | 'turnip' | CitrusType;
+  kind: 'coin' | 'cherry' | 'heart' | 'turnip' | 'bird' | CitrusType;
   x: number;
   y: number;
   vx: number;
@@ -143,8 +155,9 @@ export interface PickupItem {
 
 export interface Projectile {
   id: number;
-  kind: 'pineapple' | 'turnip' | 'seed' | 'coconut' | 'fireball';
+  kind: 'pineapple' | 'turnip' | 'seed' | 'coconut' | 'fireball' | 'bandage' | 'lightning' | 'bird';
   ownerId: number | 'enemy';
+  targetId?: number;
   x: number;
   y: number;
   vx: number;
@@ -158,6 +171,7 @@ export interface Projectile {
 export interface Enemy {
   id: number;
   kind: EnemyKind;
+  bossId?: BossId;
   x: number;
   y: number;
   w: number;
@@ -195,6 +209,7 @@ export interface Player {
   inWater: boolean;
   coyoteTimer: number;
   jumpBufferTimer: number;
+  lavaStrokeTimer: number;
   actionBufferTimer: number;
   doubleJumpUsed: boolean;
   invulnTimer: number;
@@ -249,6 +264,7 @@ export interface LevelDef {
   pickups: Array<{ col: number; row: number; kind: CitrusType | 'heart' }>;
   enemies: Array<{
     kind: EnemyKind;
+    bossId?: BossId;
     col: number;
     row: number;
     patrolRange?: number;
@@ -262,6 +278,8 @@ export interface LevelDef {
     speed: number;
   }>;
   hasBoss: boolean;
+  bossId?: BossId;
+  bossArenaStartCol?: number;
 }
 
 export interface PlayerHudSnapshot {
@@ -294,6 +312,7 @@ export interface HudSnapshot {
   totalCherries: number;
   bestScore: number;
   progressPct: number;
+  bossName: string | null;
   bossHp: number;
   bossMaxHp: number;
   damageTaken: number;

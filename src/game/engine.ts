@@ -6,6 +6,7 @@ import {
   BASE_FRICTION,
   BASE_JUMP_VY,
   BASE_RUN_SPEED,
+  BOSS_DEFS,
   CITRUS_DEFS,
   COYOTE_TIME,
   GRAVITY,
@@ -13,6 +14,8 @@ import {
   HITSTOP_KO,
   JUMP_BUFFER_TIME,
   JUMP_CUT_FACTOR,
+  LAVA_ESCAPE_KICK,
+  LAVA_ESCAPE_STROKE_DURATION,
   MAX_FALL_SPEED,
   PLAYER_H,
   PLAYER_W,
@@ -84,7 +87,7 @@ export class GameEngine {
   private levelIndex = 0;
   private skinP1: SkinId = 'scarf';
   private skinP2: SkinId = 'scarf';
-  private unlockedSkins: SkinId[] = ['scarf'];
+  private unlockedSkins: SkinId[] = ['scarf', 'papi', 'leon', 'kajtek'];
   private newlyUnlockedSkin: SkinId | null = null;
   private highestUnlocked = 3; // Allow exploring all 4 new levels right away!
   private bestScore = 0;
@@ -97,6 +100,8 @@ export class GameEngine {
   private projectiles: Projectile[] = [];
   private platforms: MovingPlatform[] = [];
   private rewards = new Map<string, BlockReward>();
+  private bossBricksBroken = 0;
+  private birdSpawned = false;
 
   private particles: Particle[] = [];
   private particleCursor = 0;
@@ -172,7 +177,7 @@ export class GameEngine {
         const parsed = JSON.parse(savedSkins);
         if (Array.isArray(parsed)) {
           const valid = parsed.filter((id): id is SkinId => typeof id === 'string' && id in SKINS);
-          this.unlockedSkins = Array.from(new Set<SkinId>(['scarf', ...valid]));
+          this.unlockedSkins = Array.from(new Set<SkinId>(['scarf', 'papi', 'leon', 'kajtek', ...valid]));
         }
       }
     } catch {
@@ -237,8 +242,7 @@ export class GameEngine {
     const parent = this.canvas.parentElement;
     const width = parent ? parent.clientWidth : window.innerWidth;
     const height = parent ? parent.clientHeight : window.innerHeight;
-    const maxDpr = width <= 960 ? 1.5 : 2;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.viewW = Math.max(320, width);
     this.viewH = Math.max(320, height);
     this.canvas.width = Math.round(this.viewW * dpr);
@@ -437,6 +441,8 @@ export class GameEngine {
     this.tufts = [];
     this.platforms = [];
     this.rewards.clear();
+    this.bossBricksBroken = 0;
+    this.birdSpawned = false;
 
     for (const p of this.particles) p.active = false;
     for (const t of this.floatingTexts) t.active = false;
@@ -449,9 +455,10 @@ export class GameEngine {
 
     // Grass tufts
     this.level.tufts.forEach((t, idx) => {
+      const runDrift = phase === 'playing' ? (Math.random() - 0.5) * 22 : 0;
       this.tufts.push({
         id: `tuft-${idx}`,
-        x: (t.col + 0.5) * TILE_SIZE,
+        x: (t.col + 0.5) * TILE_SIZE + runDrift,
         y: (t.row + 1) * TILE_SIZE,
         content: t.content,
         plucked: false,
@@ -472,10 +479,11 @@ export class GameEngine {
 
     // Floating coins / cherries
     for (const c of this.level.coins) {
+      const runDrift = phase === 'playing' ? (Math.random() - 0.5) * 28 : 0;
       this.pickups.push({
         id: this.nextId++,
         kind: c.kind || 'coin',
-        x: c.col * TILE_SIZE + 10,
+        x: c.col * TILE_SIZE + 10 + runDrift,
         y: c.row * TILE_SIZE + 10,
         vx: 0,
         vy: 0,
@@ -507,22 +515,26 @@ export class GameEngine {
     // Enemies
     for (const e of this.level.enemies) {
       const isBoss = e.kind === 'boss';
+      const isFlyingEnemy = e.kind === 'swooper' || e.kind === 'ghost' || e.kind === 'crow' || e.kind === 'facelessShadow';
       const w = isBoss ? 68 : 36;
       const h = isBoss ? 76 : 36;
-      const x = e.col * TILE_SIZE + (TILE_SIZE - w) / 2;
-      const y = (e.row + 1) * TILE_SIZE - h;
+      const runDrift = phase === 'playing' && !isBoss ? (Math.random() - 0.5) * 28 : 0;
+      const x = e.col * TILE_SIZE + (TILE_SIZE - w) / 2 + runDrift;
+      const facing = phase === 'playing' && !isBoss && Math.random() < 0.5 ? 1 : -1;
+      const y = (e.row + 1) * TILE_SIZE - h + (isFlyingEnemy ? TILE_SIZE * 2 : 0);
       this.enemies.push({
         id: this.nextId++,
         kind: e.kind,
+        bossId: e.bossId ?? (isBoss ? this.level.bossId ?? 'vampire' : undefined),
         x,
         y,
         w,
         h,
-        vx: isBoss ? -55 : -62,
+        vx: isBoss ? -55 : facing * 62,
         vy: 0,
         hp: isBoss ? 6 : 1,
         maxHp: isBoss ? 6 : 1,
-        facing: -1,
+        facing,
         grounded: false,
         homeX: x,
         homeY: y,
@@ -548,7 +560,7 @@ export class GameEngine {
         endX: mp.endCol * TILE_SIZE,
         endY: mp.endRow * TILE_SIZE,
         speed: mp.speed,
-        phase: idx * 1.1,
+        phase: idx * 1.1 + (phase === 'playing' ? Math.random() * Math.PI * 2 : 0),
         vx: 0,
         vy: 0,
       });
@@ -580,6 +592,7 @@ export class GameEngine {
       inWater: false,
       coyoteTimer: 0,
       jumpBufferTimer: 0,
+      lavaStrokeTimer: 0,
       actionBufferTimer: 0,
       doubleJumpUsed: false,
       invulnTimer: 0,
@@ -882,6 +895,7 @@ export class GameEngine {
 
     if (input.jumpPressed) p.jumpBufferTimer = JUMP_BUFFER_TIME;
     else p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
+    if (!input.jumpPressed) p.lavaStrokeTimer = Math.max(0, p.lavaStrokeTimer - dt);
 
     if (input.actionPressed) p.actionBufferTimer = ACTION_BUFFER_TIME;
     else p.actionBufferTimer = Math.max(0, p.actionBufferTimer - dt);
@@ -900,6 +914,11 @@ export class GameEngine {
     const wasInWater = p.inWater;
     p.inLava = centerTile === 'lava' || feetTile === 'lava';
     p.inWater = centerTile === 'water' || feetTile === 'water';
+    if (input.jumpPressed && p.inLava && canSwimInLava(p)) {
+      p.lavaStrokeTimer = LAVA_ESCAPE_STROKE_DURATION;
+      p.vy = Math.min(p.vy, LAVA_ESCAPE_KICK);
+      p.jumpBufferTimer = 0;
+    }
 
     // Entering lava logic!
     if (p.inLava) {
@@ -907,10 +926,14 @@ export class GameEngine {
         if (!wasInLava) {
           sound.playSplash();
           this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 10, '#FFBE3B', 'circle', 130, 200, 5);
+          p.lavaStrokeTimer = Math.max(p.lavaStrokeTimer, 0.6);
+          p.vy = Math.min(p.vy, -245);
         }
-        const next = stepLavaVelocity(p.vx, p.vy, input.moveX, input.jumpHeld ? -1 : input.moveY, dt);
+        const swimUp = input.jumpHeld || input.moveY < 0 || p.lavaStrokeTimer > 0;
+        const next = stepLavaVelocity(p.vx, p.vy, input.moveX, swimUp ? -1 : input.moveY, dt);
         p.vx = next.vx;
         p.vy = next.vy;
+        if (p.lavaStrokeTimer > 0) p.vy = Math.min(p.vy, LAVA_ESCAPE_KICK * 0.72);
         if (input.moveX !== 0) p.facing = input.moveX > 0 ? 1 : -1;
         if (Math.random() < dt * 9) {
           this.spawnParticles(p.x + p.w / 2, p.y + p.h * 0.6, 1, '#FFD15C', 'circle', 60, -80, 3.5);
@@ -968,7 +991,7 @@ export class GameEngine {
       }
 
       // Variable jump height cut
-      if (!input.jumpHeld && p.vy < -180 && !p.inWater) {
+      if (!input.jumpHeld && p.vy < -180 && !p.inWater && p.lavaStrokeTimer <= 0) {
         p.vy *= Math.pow(JUMP_CUT_FACTOR, dt * 10);
       }
 
@@ -1044,7 +1067,9 @@ export class GameEngine {
       const bossAlive = this.level.hasBoss && this.enemies.some((e) => e.kind === 'boss' && e.state !== 'ko');
       if (bossAlive) {
         if (this.toastTimer <= 0) {
-          this.showToast('Pokonaj Hrabiego Wampira, aby otworzyć bramę!');
+          const boss = this.enemies.find((e) => e.kind === 'boss' && e.state !== 'ko');
+          const bossName = BOSS_DEFS[boss?.bossId ?? this.level.bossId ?? 'vampire'].name;
+          this.showToast(`Pokonaj ${bossName}, aby otworzyć bramę!`);
         }
       } else {
         this.triggerVictory();
@@ -1219,7 +1244,42 @@ export class GameEngine {
 
   private hitBlockFromBelow(p: Player, col: number, row: number) {
     const tile = this.level.tiles[row]?.[col];
-    if (tile === 'citrusBlock') {
+    if (tile === 'brick') {
+      this.level.tiles[row][col] = 'crackedBrick';
+      this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE + 24, 5, '#E7A47A', 'circle', 90, 160, 3.5);
+      return;
+    }
+    if (tile === 'crackedBrick') {
+      this.level.tiles[row][col] = 'empty';
+      sound.playKo();
+      this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE + 24, 10, '#C98250', 'circle', 150, 300, 5);
+
+      const bossAlive = this.level.hasBoss && this.enemies.some((e) => e.kind === 'boss' && e.state !== 'ko');
+      const arenaStart = this.level.bossArenaStartCol;
+      const inBossArena = arenaStart !== undefined && p.x + p.w / 2 >= arenaStart * TILE_SIZE;
+      if (bossAlive && inBossArena && !this.birdSpawned) {
+        this.bossBricksBroken += 1;
+        if (this.bossBricksBroken >= 3) {
+          this.birdSpawned = true;
+          this.pickups.push({
+            id: this.nextId++,
+            kind: 'bird',
+            x: col * TILE_SIZE + 8,
+            y: (row - 1) * TILE_SIZE + 4,
+            vx: p.facing * 85,
+            vy: -220,
+            w: 36,
+            h: 36,
+            bobPhase: 0,
+            grounded: false,
+            ttl: 9999,
+          });
+          this.showToast('Zyzio czeka — zbierz ptaka!', 2.4);
+        } else {
+          this.showToast(`Cegły: ${this.bossBricksBroken}/3`, 1.2);
+        }
+      }
+    } else if (tile === 'citrusBlock') {
       const key = `${col},${row}`;
       const reward = this.rewards.get(key);
       this.level.tiles[row][col] = 'usedBlock';
@@ -1353,6 +1413,28 @@ export class GameEngine {
     } else if (item.kind === 'turnip') {
       p.score += 100;
       sound.playPluck();
+    } else if (item.kind === 'bird') {
+      const boss = this.enemies.find((e) => e.kind === 'boss' && e.state !== 'ko');
+      if (boss) {
+        this.projectiles.push({
+          id: this.nextId++,
+          kind: 'bird',
+          ownerId: p.id,
+          targetId: boss.id,
+          x: cx,
+          y: cy,
+          vx: 0,
+          vy: 0,
+          radius: 15,
+          spin: 0,
+          bounces: 0,
+          ttl: 3,
+        });
+        p.score += 300;
+        sound.playPowerUp();
+        this.spawnFloatingText(cx, cy - 14, 'Zyzio leci!', '#B5D8C4');
+      }
+      this.spawnParticles(cx, cy, 12, '#7C9C8C', 'circle', 160, 90, 5);
     } else {
       // Citrus Power-Up! Blink in the fruit's color instead of showing text popups.
       const citrus = item.kind as CitrusType;
@@ -1372,6 +1454,29 @@ export class GameEngine {
       const proj = this.projectiles[i];
       proj.ttl -= dt;
       proj.spin += dt * (proj.vx >= 0 ? 11 : -11);
+
+      if (proj.kind === 'bird') {
+        const target = this.enemies.find((e) => e.id === proj.targetId && e.kind === 'boss' && e.state !== 'ko');
+        if (!target || proj.ttl <= 0) {
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+        const targetX = target.x + target.w / 2;
+        const targetY = target.y + target.h / 2;
+        const dx = targetX - proj.x;
+        const dy = targetY - proj.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const travel = Math.min(distance, 560 * dt);
+        proj.x += (dx / distance) * travel;
+        proj.y += (dy / distance) * travel;
+        if (distance <= travel + proj.radius + Math.min(target.w, target.h) / 2) {
+          const owner = this.players.find((player) => player.id === proj.ownerId) ?? this.players[0];
+          if (owner) this.damageEnemy(target, owner, 1);
+          this.spawnParticles(targetX, targetY, 14, '#B5D8C4', 'circle', 170, 90, 5);
+          this.projectiles.splice(i, 1);
+        }
+        continue;
+      }
 
       if (proj.kind === 'pineapple' || proj.kind === 'turnip' || proj.kind === 'coconut') {
         proj.vy += GRAVITY * 0.52 * dt;
@@ -1478,9 +1583,9 @@ export class GameEngine {
           e.vx = -Math.abs(e.vx);
           e.facing = -1;
         }
-      } else if (e.kind === 'hopper' || e.kind === 'lavaFrog') {
+      } else if (e.kind === 'hopper' || e.kind === 'lavaFrog' || e.kind === 'werewolf') {
         e.vy += GRAVITY * 0.85 * dt;
-        e.x += e.vx * 0.65 * dt;
+        e.x += e.vx * (e.kind === 'werewolf' ? 0.95 : 0.65) * dt;
         e.y += e.vy * dt;
         if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
         if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
@@ -1492,14 +1597,14 @@ export class GameEngine {
             ? e.homeY
             : Math.floor((e.y + e.h) / TILE_SIZE) * TILE_SIZE - e.h;
           e.vy = 0;
-          if (e.timer > 1.35) {
-            e.vy = e.kind === 'lavaFrog' ? -430 : -360;
+          if (e.timer > (e.kind === 'werewolf' ? 1.05 : 1.35)) {
+            e.vy = e.kind === 'lavaFrog' ? -430 : e.kind === 'werewolf' ? -410 : -360;
             e.timer = 0;
           }
         }
       } else if (e.kind === 'swooper') {
         e.x += e.vx * 1.15 * dt;
-        e.y = e.homeY + Math.sin(this.worldTime * 3 + e.id) * 42;
+        e.y = e.homeY + Math.sin(this.worldTime * 3 + e.id) * 30;
         if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
         if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
         e.facing = e.vx >= 0 ? 1 : -1;
@@ -1510,7 +1615,7 @@ export class GameEngine {
           const dirX = nearest.x > e.x ? 1 : -1;
           e.facing = dirX;
           e.x += dirX * 52 * dt;
-          const targetY = Math.max(e.homeY - 70, Math.min(e.homeY + 80, nearest.y - 4));
+          const targetY = Math.max(e.homeY - 48, Math.min(e.homeY + 58, nearest.y - 4));
           e.y += (targetY - e.y) * Math.min(1, dt * 1.4) + Math.sin(this.worldTime * 3 + e.id) * 18 * dt;
           e.x = Math.max(e.homeX - e.patrolRange * 1.25, Math.min(e.homeX + e.patrolRange * 1.25, e.x));
         } else {
@@ -1524,10 +1629,47 @@ export class GameEngine {
         // Fast scary night crow that swoops sharply down in a rhythmic dive arc
         e.x += e.vx * 1.55 * dt;
         const swoop = Math.sin(this.worldTime * 2.7 + e.id * 1.3);
-        e.y = e.homeY + (swoop > 0 ? swoop * 78 : swoop * 22);
+        e.y = e.homeY + (swoop > 0 ? swoop * 58 : swoop * 16);
         if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
         if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
         e.facing = e.vx >= 0 ? 1 : -1;
+      } else if (e.kind === 'facelessShadow') {
+        const nearest = this.findNearestPlayer(e.x, e.y);
+        if (nearest && Math.hypot(nearest.x - e.x, nearest.y - e.y) < 420) {
+          e.facing = nearest.x >= e.x ? 1 : -1;
+          e.x += e.facing * 38 * dt;
+          const targetY = Math.max(e.homeY - 38, Math.min(e.homeY + 110, nearest.y - 28));
+          e.y += (targetY - e.y) * Math.min(1, dt * 1.1);
+        } else {
+          e.x += e.vx * 0.6 * dt;
+          e.y = e.homeY + Math.sin(this.worldTime * 2.1 + e.id) * 20;
+          if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
+          if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+          e.facing = e.vx >= 0 ? 1 : -1;
+        }
+      } else if (e.kind === 'hauntedDoll') {
+        if (e.state === 'patrol') {
+          e.x += e.vx * 0.55 * dt;
+          if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
+          if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+          e.facing = e.vx >= 0 ? 1 : -1;
+          if (e.timer > 1.8) {
+            e.state = 'windup';
+            e.timer = 0;
+          }
+        } else if (e.state === 'windup' && e.timer > 0.48) {
+          e.state = 'attack';
+          e.timer = 0;
+          e.vx = e.facing * 230;
+        } else if (e.state === 'attack') {
+          e.x += e.vx * dt;
+          if (e.timer > 0.38 || e.x < e.homeX - e.patrolRange || e.x > e.homeX + e.patrolRange) {
+            e.x = Math.max(e.homeX - e.patrolRange, Math.min(e.homeX + e.patrolRange, e.x));
+            e.vx = e.facing * 62;
+            e.state = 'patrol';
+            e.timer = 0;
+          }
+        }
       } else if (e.kind === 'spitter') {
         const nearest = this.findNearestPlayer(e.x, e.y);
         if (nearest) e.facing = nearest.x >= e.x ? 1 : -1;
@@ -1556,29 +1698,83 @@ export class GameEngine {
       } else if (e.kind === 'boss') {
         const nearest = this.findNearestPlayer(e.x, e.y);
         if (nearest) e.facing = nearest.x >= e.x ? 1 : -1;
+        const bossId = e.bossId ?? this.level.bossId ?? 'vampire';
+        const arenaLeft = (this.level.bossArenaStartCol ?? 60) * TILE_SIZE;
+        const arenaRight = (this.level.cols - 4) * TILE_SIZE;
+        const launchBossProjectile = (
+          kind: Projectile['kind'],
+          x: number,
+          y: number,
+          vx: number,
+          vy: number,
+          radius: number,
+          ttl = 2.4,
+        ) => {
+          this.projectiles.push({
+            id: this.nextId++,
+            kind,
+            ownerId: 'enemy',
+            x,
+            y,
+            vx,
+            vy,
+            radius,
+            spin: 0,
+            bounces: 0,
+            ttl,
+          });
+        };
         if (e.state === 'patrol') {
-          e.x += Math.sin(this.worldTime * 1.4) * 58 * dt;
-          if (e.timer > 2.1) {
+          e.x += Math.sin(this.worldTime * (bossId === 'pumpkin' ? 1.8 : 1.4)) * 58 * dt;
+          e.x = Math.max(arenaLeft + 44, Math.min(arenaRight, e.x));
+          if (e.timer > (bossId === 'gargoyle' ? 1.75 : 2.1)) {
             e.state = 'windup';
             e.timer = 0;
           }
         } else if (e.state === 'windup' && e.timer > 0.65) {
+          if (bossId === 'patchwork') {
+            e.state = 'attack';
+            e.timer = 0;
+            e.vx = e.facing * 430;
+            continue;
+          }
+
+          if (bossId === 'pharaoh') {
+            const x = e.x + e.w / 2 + e.facing * 30;
+            for (const vy of [-125, 0, 125]) {
+              launchBossProjectile('bandage', x, e.y + 38, e.facing * 280, vy, 10, 2.2);
+            }
+          } else if (bossId === 'pumpkin' && nearest) {
+            const sx = e.x + e.w / 2 + e.facing * 24;
+            const sy = e.y + 35;
+            const dx = nearest.x + nearest.w / 2 - sx;
+            const dy = nearest.y + nearest.h / 2 - sy;
+            const angle = Math.atan2(dy, dx);
+            for (const spread of [-0.38, 0, 0.38]) {
+              launchBossProjectile('fireball', sx, sy, Math.cos(angle + spread) * 335, Math.sin(angle + spread) * 335, 11, 2.2);
+            }
+          } else if (bossId === 'gargoyle' && nearest) {
+            const targetX = nearest.x + nearest.w / 2;
+            for (const offset of [-88, 0, 88]) {
+              launchBossProjectile('lightning', targetX + offset, nearest.y - 210, 0, 540, 9, 1.6);
+            }
+          } else if (nearest) {
+            const sx = e.x + e.w / 2 + e.facing * 28;
+            const sy = e.y + 40;
+            const dx = nearest.x + nearest.w / 2 - sx;
+            const dy = nearest.y + nearest.h / 2 - sy;
+            const length = Math.hypot(dx, dy) || 1;
+            launchBossProjectile('fireball', sx, sy, (dx / length) * 320, (dy / length) * 320, 12, 2.8);
+          }
           e.state = 'patrol';
           e.timer = 0;
-          if (nearest && Math.abs(nearest.x - e.x) < 760) {
-            this.projectiles.push({
-              id: this.nextId++,
-              kind: 'coconut',
-              ownerId: 'enemy',
-              x: e.x + e.w / 2 + e.facing * 32,
-              y: e.y + 28,
-              vx: e.facing * 280,
-              vy: -140,
-              radius: 11,
-              spin: 0,
-              bounces: 2,
-              ttl: 3.2,
-            });
+        } else if (e.state === 'attack' && bossId === 'patchwork') {
+          e.x += e.vx * dt;
+          if (e.x < arenaLeft + 36 || e.x > arenaRight || e.timer > 0.46) {
+            e.x = Math.max(arenaLeft + 36, Math.min(arenaRight, e.x));
+            e.vx = 0;
+            e.state = 'patrol';
+            e.timer = 0;
           }
         }
       }
@@ -1631,7 +1827,10 @@ export class GameEngine {
     this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, e.kind === 'boss' ? 28 : 14, '#FFE58F', 'puff', 180, 180, 6);
     this.spawnFloatingText(e.x + e.w / 2, e.y - 8, `+${pts}`, '#FFF5C2');
     if (e.kind === 'boss') {
-      this.showToast('Hrabia Wampir pokonany! Wejdź do bramy!', 3.2);
+      const bossId = e.bossId ?? this.level.bossId ?? 'vampire';
+      this.showToast(BOSS_DEFS[bossId].defeatText, 3.2);
+      this.pickups = this.pickups.filter((pickup) => pickup.kind !== 'bird');
+      this.projectiles = this.projectiles.filter((projectile) => projectile.kind !== 'bird');
     }
   }
 
@@ -1827,7 +2026,8 @@ export class GameEngine {
       this.level.spawnP1.col * TILE_SIZE,
       this.level.goal.col * TILE_SIZE
     );
-    const sig = `${this.phase}|${this.mode}|${this.levelIndex}|${totalScore}|${totalCoins}|${totalCherries}|${progressPct}|${bossHp}|${this.damageTaken}|${sound.isMuted() ? 1 : 0}|${sound.isMusicEnabled() ? 1 : 0}|${this.highestUnlocked}|${this.unlockedSkins.length}|${this.newlyUnlockedSkin ?? ''}|${this.toastText}|${playersSig}`;
+    const bossName = this.level.hasBoss ? BOSS_DEFS[this.level.bossId ?? 'vampire'].name : null;
+    const sig = `${this.phase}|${this.mode}|${this.levelIndex}|${totalScore}|${totalCoins}|${totalCherries}|${progressPct}|${bossName ?? ''}|${bossHp}|${this.damageTaken}|${sound.isMuted() ? 1 : 0}|${sound.isMusicEnabled() ? 1 : 0}|${this.highestUnlocked}|${this.unlockedSkins.length}|${this.newlyUnlockedSkin ?? ''}|${this.toastText}|${playersSig}`;
     if (!force && sig === this.lastHudSig) return;
     this.lastHudSig = sig;
 
@@ -1844,6 +2044,7 @@ export class GameEngine {
       totalCherries,
       bestScore: Math.max(this.bestScore, totalScore),
       progressPct,
+      bossName,
       bossHp,
       bossMaxHp,
       damageTaken: this.damageTaken,

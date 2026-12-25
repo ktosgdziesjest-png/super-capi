@@ -1,4 +1,4 @@
-import { CitrusDef, CitrusType, SkinDef, SkinId } from './types';
+import { BossId, CitrusDef, CitrusType, SkinDef, SkinId } from './types';
 
 export const TILE_SIZE = 48;
 export const GRAVITY = 1520;
@@ -18,9 +18,11 @@ export const HITSTOP_HEAVY = 0.055;
 export const HITSTOP_KO = 0.04;
 export const POWER_FLASH_DURATION = 1.2;
 
-export const LAVA_SWIM_SPEED = 225;
-export const LAVA_GRAVITY = 140;
-export const LAVA_DRAG = 6.2;
+export const LAVA_SWIM_SPEED = 265;
+export const LAVA_GRAVITY = 105;
+export const LAVA_DRAG = 7.2;
+export const LAVA_ESCAPE_STROKE_DURATION = 1.25;
+export const LAVA_ESCAPE_KICK = -470;
 
 export const PLAYER_W = 40;
 export const PLAYER_H = 38;
@@ -56,7 +58,8 @@ export const PALETTE = {
 export const SKIN_LIST: SkinDef[] = [
   {
     id: 'scarf',
-    name: 'Szalikowa',
+    species: 'capybara',
+    name: 'Dalia',
     tagline: 'Miętowy szalik z rysunku',
     fur: '#C69567',
     furDark: '#7D543A',
@@ -69,8 +72,39 @@ export const SKIN_LIST: SkinDef[] = [
     unlockLabel: 'Start',
   },
   {
+    id: 'papi',
+    species: 'frenchBulldog',
+    name: 'Papi',
+    tagline: 'Szary buldog francuski',
+    fur: '#899199',
+    furDark: '#3F4851',
+    accent: '#82BFA8',
+    accentSecondary: '#5A9B83',
+    speedBonus: 1,
+    jumpBonus: 1,
+    perkLabel: 'Bez zmiany mechaniki',
+    unlockLevelIndex: null,
+    unlockLabel: 'Start',
+  },
+  {
+    id: 'leon',
+    species: 'cat',
+    name: 'Leon',
+    tagline: 'Rudy kot',
+    fur: '#F28A2E',
+    furDark: '#B85A23',
+    accent: '#F3C95E',
+    accentSecondary: '#B95C2B',
+    speedBonus: 1,
+    jumpBonus: 1,
+    perkLabel: 'Bez zmiany mechaniki',
+    unlockLevelIndex: null,
+    unlockLabel: 'Start',
+  },
+  {
     id: 'dj',
-    name: 'DJ Słuchawki',
+    species: 'capybara',
+    name: 'Dawid',
     tagline: 'Błękitne słuchawki i pompon',
     fur: '#C69567',
     furDark: '#7D543A',
@@ -84,7 +118,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'bell',
-    name: 'Dzwoneczkowa',
+    species: 'capybara',
+    name: 'Oli',
     tagline: 'Czerwona obróżka ze złotym dzwonkiem',
     fur: '#C8986B',
     furDark: '#7D543A',
@@ -98,7 +133,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'sleepy',
-    name: 'Śpioch',
+    species: 'capybara',
+    name: 'Nadia',
     tagline: 'Klasyczna zrelaksowana kapibara',
     fur: '#C49164',
     furDark: '#7A5138',
@@ -112,7 +148,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'yuzu',
-    name: 'Yuzu Spa',
+    species: 'capybara',
+    name: 'Kuba',
     tagline: 'Kąpielowa z mandarynką na głowie',
     fur: '#D09F70',
     furDark: '#7F563C',
@@ -126,7 +163,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'sky',
-    name: 'Lotnik',
+    species: 'capybara',
+    name: 'Pola',
     tagline: 'Błękitna czapka pilota i gogle',
     fur: '#C99B6E',
     furDark: '#7D543A',
@@ -140,7 +178,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'bamboo',
-    name: 'Ninja',
+    species: 'capybara',
+    name: 'Tosia',
     tagline: 'Bambusowa opaska i leśny liść',
     fur: '#B88B61',
     furDark: '#69442E',
@@ -154,7 +193,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'cactus',
-    name: 'Kowboj',
+    species: 'capybara',
+    name: 'Milo',
     tagline: 'Pustynny kapelusz i chusta',
     fur: '#CE9B6B',
     furDark: '#7D5034',
@@ -168,7 +208,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'lava',
-    name: 'Lawowa',
+    species: 'capybara',
+    name: 'Koko',
     tagline: 'Rozgrzana korona z płomykiem',
     fur: '#BA7250',
     furDark: '#6B3422',
@@ -182,7 +223,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'knight',
-    name: 'Rycerz',
+    species: 'capybara',
+    name: 'Borys',
     tagline: 'Srebrny hełm z niebieską kitą',
     fur: '#C69567',
     furDark: '#6E4B36',
@@ -196,7 +238,8 @@ export const SKIN_LIST: SkinDef[] = [
   },
   {
     id: 'king',
-    name: 'Król Ananas',
+    species: 'capybara',
+    name: 'Luna',
     tagline: 'Złota korona i królewska peleryna',
     fur: '#D6A46E',
     furDark: '#7D543A',
@@ -208,6 +251,21 @@ export const SKIN_LIST: SkinDef[] = [
     unlockLevelIndex: 9,
     unlockLabel: '2-5',
   },
+  {
+    id: 'kajtek',
+    species: 'capybara',
+    name: 'Kajtek',
+    tagline: 'Miodowa sierść i zielona muszka',
+    fur: '#C18A58',
+    furDark: '#754B30',
+    accent: '#56A34B',
+    accentSecondary: '#F7D560',
+    speedBonus: 1,
+    jumpBonus: 1,
+    perkLabel: 'Bez zmiany mechaniki',
+    unlockLevelIndex: null,
+    unlockLabel: 'Start',
+  },
 ];
 
 export const SKINS: Record<SkinId, SkinDef> = SKIN_LIST.reduce(
@@ -217,6 +275,14 @@ export const SKINS: Record<SkinId, SkinDef> = SKIN_LIST.reduce(
   },
   {} as Record<SkinId, SkinDef>
 );
+
+export const BOSS_DEFS: Record<BossId, { name: string; attack: string; defeatText: string }> = {
+  patchwork: { name: 'Zszywaniec', attack: 'szarża potwora', defeatText: 'Zszywaniec pokonany! Wejdź do bramy!' },
+  pharaoh: { name: 'Faraon Bandażnik', attack: 'salwa bandaży', defeatText: 'Faraon Bandażnik pokonany! Wejdź do bramy!' },
+  pumpkin: { name: 'Dyniowy Demon', attack: 'ognisty wachlarz', defeatText: 'Dyniowy Demon pokonany! Wejdź do bramy!' },
+  gargoyle: { name: 'Gargulec Burzowy', attack: 'pioruny z nieba', defeatText: 'Gargulec Burzowy pokonany! Wejdź do bramy!' },
+  vampire: { name: 'Hrabia Wampir', attack: 'krwista kula', defeatText: 'Hrabia Wampir pokonany! Wejdź do bramy!' },
+};
 
 export const CITRUS_DEFS: Record<CitrusType, CitrusDef> = {
   lava: {

@@ -144,7 +144,7 @@ export function Hud({
           {hud.bossMaxHp > 0 && hud.bossHp > 0 && (
             <div className="bg-transparent px-2 py-0.5 flex items-center gap-2">
               <span className="font-display text-xs font-bold text-[#FFD15C] ink-stroke-sm">
-                Hrabia Wampir
+                {hud.bossName ?? 'Boss'}
               </span>
               <div className="w-32 h-2.5 rounded-full bg-[#2C1A12]/45 border-2 border-[#2C1A12] overflow-hidden">
                 <div
